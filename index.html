@@ -508,6 +508,76 @@ footer{text-align:center;color:#6d6975;font-size:12px;padding:20px;line-height:1
 .orow{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:9px;margin-bottom:5px;font-size:14px}
 .orow.spare{border-color:#2f6b3c;background:#17332055}
 .sparetag{font-size:11px;font-weight:800;color:#6ee08c}
+/* ---------- secret: glitched card + binder (#/sleeves) ---------- */
+.gwrap{position:relative;width:170px;flex:none;animation:gshake 3.7s infinite steps(1)}
+.gwrap .card{pointer-events:none}
+.gwrap .gbase{filter:brightness(.62) contrast(1.35) saturate(.55)}
+.gwrap .gslice{position:absolute;inset:0;filter:brightness(.8) contrast(1.6) hue-rotate(140deg) saturate(2);mix-blend-mode:screen;opacity:.75;animation:gslice 2.9s infinite steps(1)}
+.gwrap .gslice.g2{filter:brightness(.7) contrast(1.6) hue-rotate(-60deg) saturate(2.5);animation:gslice2 2.3s infinite steps(1)}
+.gwrap .gscan{position:absolute;inset:0;border-radius:11px;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.38) 0 2px,transparent 2px 4px);mix-blend-mode:multiply}
+.gwrap .gscan::after{content:"";position:absolute;left:0;right:0;height:18%;top:-20%;background:linear-gradient(transparent,rgba(255,255,255,.07),transparent);animation:groll 5s linear infinite}
+.gwrap .gshift{position:absolute;bottom:-16px;right:4px;font:10px ui-monospace,monospace;color:#777;animation:gflick 3s infinite steps(1)}
+.gwrap .nm,.gwrap .vb{font-family:ui-monospace,Menlo,monospace!important;letter-spacing:1px}
+@keyframes gslice{0%,100%{clip-path:inset(100% 0 0 0);transform:none}8%{clip-path:inset(12% 0 70% 0);transform:translateX(-7px)}11%{clip-path:inset(55% 0 30% 0);transform:translateX(6px)}14%{clip-path:inset(100% 0 0 0)}52%{clip-path:inset(78% 0 8% 0);transform:translateX(-4px)}55%{clip-path:inset(100% 0 0 0)}}
+@keyframes gslice2{0%,100%{clip-path:inset(100% 0 0 0);transform:none}20%{clip-path:inset(35% 0 48% 0);transform:translateX(5px)}23%{clip-path:inset(4% 0 86% 0);transform:translateX(-8px)}26%{clip-path:inset(100% 0 0 0)}71%{clip-path:inset(62% 0 22% 0);transform:translateX(3px)}74%{clip-path:inset(100% 0 0 0)}}
+@keyframes groll{to{top:110%}}
+@keyframes gflick{0%,88%{opacity:0}90%,94%{opacity:1}96%{opacity:0}98%{opacity:1}}
+@keyframes gshake{0%,90%{transform:none;filter:none}91%{transform:translate(2px,-1px) skewX(-2deg)}93%{transform:translate(-2px,1px);filter:invert(1) hue-rotate(180deg)}94%{filter:none;transform:none}97%{transform:translateX(3px)}98%{transform:none}}
+.sl-term{display:flex;gap:8px;max-width:720px;margin:0 auto 6px}.sl-term input{flex:1;font-family:ui-monospace,Menlo,monospace}
+.sl-reply{max-width:720px;margin:0 auto 12px;min-height:20px;font:13px ui-monospace,Menlo,monospace;color:var(--muted)}.sl-reply.ok{color:#9be7a0}
+.sl-shake{animation:slsh .35s}@keyframes slsh{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+.binder{position:relative;max-width:720px;margin:0 auto;background:#1b1712;border:1px solid #3b3227;border-radius:14px;padding:16px 16px 12px 34px;box-shadow:inset 22px 0 0 #120f0b}
+.binder .rings{position:absolute;left:8px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:space-around}
+.binder .rings i{width:14px;height:14px;border-radius:50%;border:3px solid #6b6b72;background:#0b0b0d}
+.binder .bhead{display:flex;justify-content:space-between;font-size:13px;color:#a59a88;margin-bottom:10px}
+.binder .bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.binder .slv{position:relative;aspect-ratio:5/7;border-radius:9px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);padding:4px}
+.binder .slv .card{width:100%;height:100%}
+.argrev{position:fixed;inset:0;z-index:9999;background:rgba(3,3,6,.94);display:flex;align-items:center;justify-content:center;animation:argin .5s ease}
+@keyframes argin{from{opacity:0}to{opacity:1}}
+.argrev.flash::after{content:"";position:fixed;inset:0;background:#fff;pointer-events:none;animation:argflash .7s ease forwards}
+@keyframes argflash{0%{opacity:.9}100%{opacity:0}}
+.argstage{display:flex;flex-direction:column;align-items:center;gap:18px}
+.argflip{width:min(62vw,240px);aspect-ratio:5/7;perspective:1100px}
+.argflip .argin{position:relative;width:100%;height:100%;transition:transform .9s cubic-bezier(.3,1.4,.5,1);transform-style:preserve-3d}
+.argflip.on .argin{transform:rotateY(180deg)}
+.argflip .argf,.argflip .argb{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.argflip .argb{transform:rotateY(180deg)}
+.argflip .argb .card{width:100%;height:100%;box-shadow:0 0 60px #14b8a688}
+.argflip .gwrap{width:100%}
+.argflip .gwrap .nm{font-size:clamp(14px,4.5vw,20px)}
+.gwrap.wild{animation:gshake .5s infinite steps(1)}.gwrap.wild .gslice{animation-duration:.6s}.gwrap.wild .gslice.g2{animation-duration:.45s}
+.gwrap.calm{animation:none}.gwrap.calm .gslice,.gwrap.calm .gscan,.gwrap.calm .gshift{display:none}.gwrap.calm .gbase{filter:none;transition:filter .6s}
+.argtitle{min-height:34px;font:900 26px/1.2 ui-monospace,Menlo,monospace;letter-spacing:8px;color:#5eead4;text-align:center;text-shadow:0 0 18px #14b8a6}
+.argbtns{min-height:44px}
+.ldflipm{align-items:center;justify-content:center}
+.ldflip{width:min(78vw,300px);aspect-ratio:5/7;perspective:1000px;cursor:pointer}
+.ldflip .ldin{position:relative;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d}
+.ldflip.on .ldin{transform:rotateY(180deg)}
+.ldflip .ldf,.ldflip .ldb{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.ldflip .ldf .card{width:100%;height:100%;pointer-events:none}
+.ldflip .ldb{transform:rotateY(180deg);border-radius:12px;background:repeating-linear-gradient(45deg,#1e1e26 0 9px,#18181f 9px 18px);border:2px solid #44444e;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+.ldflip .ldpoem{white-space:pre-line;font:italic clamp(13px,3.6vw,16px)/1.55 "Segoe Print","Bradley Hand","Comic Sans MS",cursive;color:#d6ccb8;text-align:left}
+.ldnote{white-space:pre-line;margin:14px 0 0;padding:12px 14px;border-radius:10px;background:#1b1712;border:1px solid #3b3227;font:italic 15px/1.55 "Segoe Print","Bradley Hand","Comic Sans MS",cursive;color:#d6ccb8}
+.ldsw{display:inline-block;width:26px;height:26px;border-radius:6px;border:1px solid rgba(255,255,255,.25);vertical-align:middle}
+.ldrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;justify-content:center}
+.ldkey{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:10px}.ldkey div{display:flex;align-items:center;gap:6px;font:800 15px ui-monospace,Menlo,monospace}
+.binder .flip3.tapok .ff .card{pointer-events:auto;cursor:pointer}
+.binder .card .meta{display:block!important;font-size:clamp(7px,6.5cqw,11px);margin-bottom:calc(1.9em + 4px)}
+.binder .pencil{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;font:italic 13px/1.35 "Segoe Print","Bradley Hand","Comic Sans MS",cursive;color:#b9b3a3;opacity:.6;white-space:pre-line}
+.binder .sback{position:absolute;inset:4px;border-radius:8px;background:repeating-linear-gradient(45deg,#1e1e26 0 8px,#18181f 8px 16px);border:2px solid #44444e;display:flex;align-items:center;justify-content:center;font:800 clamp(12px,3.4vw,19px) ui-monospace,Menlo,monospace;letter-spacing:2px;color:#d7d7e0}
+.binder .slv.last{cursor:pointer}.binder .slv.last .pencil{animation:lastq 3.5s infinite}
+@keyframes lastq{0%,80%,100%{opacity:.25}90%{opacity:.7}}
+.binder .bseal{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(-45deg,#1b1712 0 10px,#211c15 10px 20px);border-radius:10px;color:#7d705d;font-weight:800;letter-spacing:4px}
+.binder .bnote{font:italic 14px/1.4 "Segoe Print","Bradley Hand","Comic Sans MS",cursive;color:#b9b3a3;opacity:.85;margin:12px 2px 0;min-height:20px}
+.binder .flip3{position:absolute;inset:4px;perspective:700px;cursor:pointer}
+.binder .flip3 .fin{position:absolute;inset:0;transition:transform .5s;transform-style:preserve-3d}
+.binder .flip3.on .fin{transform:rotateY(180deg)}
+.binder .flip3 .ff,.binder .flip3 .fb{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.binder .flip3 .ff .card{width:100%;pointer-events:none}
+.binder .flip3 .fb{transform:rotateY(180deg);border-radius:10px;background:repeating-linear-gradient(45deg,#1e1e26 0 8px,#18181f 8px 16px);border:2px solid #44444e;display:flex;align-items:center;justify-content:center;font:800 clamp(14px,4vw,24px) ui-monospace,Menlo,monospace;letter-spacing:2px;color:#d7d7e0}
+.binder .bnav{display:flex;justify-content:space-between;margin-top:10px}
+.binder .bnav button{background:transparent;border:1px solid #3b3227;color:#cbbfa9;border-radius:8px;padding:6px 12px;cursor:pointer}.binder .bnav button:disabled{opacity:.3;cursor:default}
 </style>
 </head>
 <body>
@@ -734,7 +804,7 @@ const evOptGroups = (rewards) => { const evs = [...new Set(S.levels.filter(l => 
     const lvl = lv.filter(l => l.info?.kind !== 'player').sort((a, b) => evRank(a) - evRank(b)), cr = lv.filter(l => l.info?.kind === 'player').sort((a, b) => TIERS.indexOf(a.info?.rarity) - TIERS.indexOf(b.info?.rarity));
     const rw = rewards ? S.levels.filter(l => l.tier === 'eventreward' && l.info?.event === id) : [];
     return `<optgroup label="◆ Event levels (${esc(id)})">${lvl.map(o).join('')}</optgroup>${cr.length ? `<optgroup label="◆ Event creators (${esc(id)})">${cr.map(o).join('')}</optgroup>` : ''}${rw.length ? `<optgroup label="◆ Event rewards (${esc(id)})">${rw.map(l => `<option value="${esc(l.key)}">${esc(l.name)}</option>`).join('')}</optgroup>` : ''}`; }).join(''); };
-const REWARD_SHARE = {easy: 0.10, normal: 0.15, hard: 0.20, harder: 0.25, insane: 0.30, demon: 0.40};   // demon = the #1 card
+const REWARD_SHARE = {easy: 0.10, normal: 0.15, hard: 0.20, harder: 0.25, insane: 0.30, demon: 0.40, kryptos: 0};   // demon = the #1 card
 const rewardShare = l => REWARD_SHARE[l.info?.face] ?? 0.10;
 function scoreInfo(own, claimed = [], cclaimed = []) {
   const byTier = {}; let base = 0, holoBonus = 0, uniq = 0, holos = 0, goldens = 0, goldBonus = 0;
@@ -898,7 +968,7 @@ function cardHTML(l, o = {}) {
     ${o.mini ? '' : `<div class="codds">${cardOdds(l, o)}</div>`}
     <div class="nm">${esc(l.name)}</div>
     <div class="meta">${l.tier === 'event' || l.tier === 'eventreward' ? esc(l.info?.desc || '') : l.tier === 'uplayer' ? '<b class="abil">✦ ???</b> · Who is this?' : l.tier === 'player' ? `Beat ${pInfo(l).beaten.length} · Verified ${pInfo(l).verified.length}` : `${l.tier === 'unverified' ? (ABILITIES[l.key] ? `<b class="abil">✦ ${esc(ABILITIES[l.key].name)}</b> · ${esc(ABILITIES[l.key].desc)}` : 'Not verified yet') : `Verified by ${esc(l.verifier || '?')}`}<br>By ${esc(creatorsOf(l).join(', ') || '?')}`}</div>
-    <div class="pts">${l.tier === 'event' && l.info?.kind === 'player' ? (o.golden ? '★ boosts +200%' : o.holo ? '★ boosts +100%' : '★ boosts +50%') : l.tier === 'event' ? fmtS(l.points * evMult(l, o)) + ' ★' + (o.golden ? ' ★' : o.holo ? ' ✦' : '') : l.tier === 'eventreward' ? fmt(l.points) + ' + ' + Math.round(rewardShare(l) * 100) + '% of best' : l.tier === 'uplayer' ? fmt(RULES.uplayerPts) : l.tier === 'player' ? (o.golden ? `★ boosts ×${RULES.playerGoldMult}` : o.holo ? '★ boosts ×2' : '★ boosts levels') : l.tier === 'unverified' ? '= your best card' : fmt(l.points * lvMult(o)) + ' pts' + (o.golden ? ' ★' : o.holo ? ' ✦' : '')}</div>
+    <div class="pts">${l.tier === 'event' && l.info?.kind === 'player' ? (o.golden ? '★ boosts +200%' : o.holo ? '★ boosts +100%' : '★ boosts +50%') : l.tier === 'event' ? fmtS(l.points * evMult(l, o)) + ' ★' + (o.golden ? ' ★' : o.holo ? ' ✦' : '') : l.tier === 'eventreward' ? fmt(l.points) + (rewardShare(l) ? ' + ' + Math.round(rewardShare(l) * 100) + '% of best' : ' pts') : l.tier === 'uplayer' ? fmt(RULES.uplayerPts) : l.tier === 'player' ? (o.golden ? `★ boosts ×${RULES.playerGoldMult}` : o.holo ? '★ boosts ×2' : '★ boosts levels') : l.tier === 'unverified' ? '= your best card' : fmt(l.points * lvMult(o)) + ' pts' + (o.golden ? ' ★' : o.holo ? ' ✦' : '')}</div>
     ${o.golden ? '<div class="holotag goldtag">★ GOLDEN</div>' : o.holo && l.tier !== 'unverified' ? '<div class="holotag">✦ HOLO</div>' : ''}
   </div>`;
 }
@@ -1270,7 +1340,9 @@ function renderHome() {
   app.insertAdjacentHTML('beforeend', `<details class="panel odds"><summary><b>Where your points come from</b></summary><div style="margin-top:10px">${scoreTable(info)}</div></details>` + oddsHTML());
   $('#redeem').onclick = async () => {
     const code = $('#code').value.trim(); if (!code) return;
-    try { const r = await rpc('redeem_code', {p_token: S.token, p_code: code}); setState(r.state); toast(`+${r.packs} ${r.kind === 'normal' ? '' : r.kind + ' '}pack${r.packs > 1 ? 's' : ''}!`); renderHome(); }
+    try { const r = await rpc('redeem_code', {p_token: S.token, p_code: code}); setState(r.state);
+      if (r.arg) { $('#code').value = ''; if (r.again) { toast('Already yours.'); return; } if (r.place) await loadMyCards(); argReveal(r); return; }
+      toast(`+${r.packs} ${r.kind === 'normal' ? '' : r.kind + ' '}pack${r.packs > 1 ? 's' : ''}!`); renderHome(); }
     catch (e) { toast(e.message, true); }
   };
   loadFeeds();
@@ -2304,7 +2376,7 @@ async function renderNewTrade(name) {
     const ev = inEv(), lvOf = c => S.byKey[c.level_key], isE = c => lvOf(c)?.tier === 'event', cur = c => isE(c) && lvOf(c)?.info?.event === S.event?.id;
     const isPC = c => ev ? lvOf(c)?.info?.kind === 'player' : isP(c);   // player card (main) / creator card (event)
     const kindOk = c => f.k === 'event' ? cur(c) : f.k === 'main' ? !isE(c) : (ev ? cur(c) : !isE(c)) && (f.k === 'players') === isPC(c);   // 'event' on the main page / 'main' on the event page = the other side's cards
-    let pool = cards.filter(c => !c.locked && lvOf(c)?.tier !== 'eventreward' && !sel.some(s => s.id === c.id) && lvOf(c) && matchQ(lvOf(c), q) && kindOk(c) && (!f.u || isU(c)) && (f.u || f.r === 'all' || rarOf(lvOf(c)) === f.r));
+    let pool = cards.filter(c => !c.locked && (lvOf(c)?.tier !== 'eventreward' || c.level_key === 'EVENTREWARD_kryptos') && !sel.some(s => s.id === c.id) && lvOf(c) && matchQ(lvOf(c), q) && kindOk(c) && (!f.u || isU(c)) && (f.u || f.r === 'all' || rarOf(lvOf(c)) === f.r));
     if (f.s === 'holo') pool = pool.filter(c => c.holo && !c.golden);
     if (f.s === 'golden') pool = pool.filter(c => c.golden);
     let cp = copiesOf(pool);
@@ -2523,6 +2595,8 @@ async function route(reset) {
     else if (h.startsWith('#/trades/new/')) await renderNewTrade(decodeURIComponent(h.slice(13)));
     else if (h.startsWith('#/trades')) await renderTrades();
     else if (h.startsWith('#/news')) renderNews();
+    else if (h.startsWith('#/sleeves')) await renderSleeves();
+    else if (h.startsWith('#/thinpaper')) await renderThinpaper();
     else if (h.startsWith('#/event/collection')) await renderEvent('collection');
     else if (h.startsWith('#/event/sets/creators')) await renderEvent('csets');
     else if (h.startsWith('#/event/sets')) await renderEvent('sets');
@@ -2560,14 +2634,19 @@ async function boot() {
 setInterval(() => { if (S.token && S.me) { rpc('my_trades', {p_token: S.token}).then(updateTradeDot).catch(() => {}); rpc('my_clan', {p_token: S.token}).then(updateClanDot).catch(() => {}); } }, 30000);
 // ---- What's new: add a new entry at the TOP for each update ----
 const CHANGELOG = [
+  {v: 13, title: 'Update', items: [
+    "NEW Unverified cards: Space Race by AltifyNeverDies, Untitled by Wizard, and Apollo 11 by Zoomi",
+    "Event reward cards can't be traded anymore",
+    "Trades: new Unverified filter to find Unverified levels and players",
+    "Unverified players are now worth a flat 10,000 points each"
+  ]},
   {v: 12, title: 'Update', items: [
     "NEW: ◆ Events! Limited-time cards with their own packs, collection, sets, trades and leaderboard. Tap ◆ Event (top right)",
     "First event: Non-Demon Week (7 days). Every rated non-demon on the server, plus ★ creator cards for the people who made them",
     "Event cards earn ★ Stars. Reach Star goals for 5 reward cards (Easy → Insane). You keep them forever, they count in your main score, and they make your event timers faster",
     "NEW: something wrong or a missing thumbnail? Open any card → ✎ Suggest an edit. An admin checks it before it goes in",
     "NEW Unverified card: Lotus by Luna, to be verified by Miokii",
-    "Golden levels now count 8× (was 10×) in the main game",
-    "Unverified players are now worth a flat 10,000 points each (they used to copy your best player card)"
+    "Golden levels now count 8× (was 10×) in the main game"
   ]},
   {v: 11, flag: 'golden_cards', title: 'Update', items: [
     'NEW: ★ Golden cards. Only ONE golden of each card exists',
@@ -2630,12 +2709,136 @@ const GUIDE = [
   {t: 'Holo packs', d: 'Collection → ✦ Holo dupes → tap a glowing card → trade 3 holos for 1 holo pack.', img: 'hdupes', flag: 'holo_dupe_packs'},
   {t: 'Player cards', d: 'Player pack every 20 min. Each player boosts the levels they beat or verified that you own.', img: 'players', flag: 'player_cards'}
 ];
+
+// ---------------- secret: #/sleeves (the hunt) ----------------
+// The answers are only checked on the server (arg_submit). Nothing here gives them away on its own.
+const GLITCH_TXT = '#/vohhyhv';
+function glitchCardHTML() {
+  const fake = {key: '__sealed', name: GLITCH_TXT, tier: 'unverified', author: '▓▓▓▓', verifier: '???', co_authors: [], info: {}, image: null, points: 0};
+  const c = cardHTML(fake).replace('Not verified yet', 'Verified by Caesar');
+  return `<div class="gwrap"><div class="gbase">${c}</div><div class="gslice" aria-hidden="true">${c}</div><div class="gslice g2" aria-hidden="true">${c}</div><div class="gscan"></div><div class="gshift">−3</div></div>`;
+}
+function glitchTick() {
+  clearInterval(S._gt); const junk = '##▓░▒█▚▞▌▐';
+  S._gt = setInterval(() => { const els = document.querySelectorAll('.gwrap .nm'); if (!els.length) { clearInterval(S._gt); return; }
+    if (Math.random() < .3) { const t = GLITCH_TXT.split('').map((c, i) => i > 1 && Math.random() < .5 ? junk[i] : c).join('');
+      els.forEach(e => e.textContent = t); setTimeout(() => els.forEach(e => e.textContent = GLITCH_TXT), 110); } }, 650);
+}
+const SLEEVE_PAGES = [
+  // 1: tap to flip. Each back has a letter; in list order (by rank) they spell BREAKSEAL (letters follow the cards' current ranks)
+  {kind: 'flip', names: ['Aurora', 'Goldenfyre Challenge', 'LARP', 'Petal', 'Sakupenhouse', 'Paparazzi', 'Octane', 'Budgetscapes', 'Octagon Force'], word: 'BREAKSEAL'},
+  // 2: everyone verified their own level except on one card (Heatwave). Its verifier is the answer.
+  {kind: 'show', names: ['No Cure', 'The Abyss', 'Going Home', 'MIOKII ALWAYS CLEAR', 'Heatwave', 'Gate', 'colon three circles', 'CUBED', 'Thumper'], need: 1},
+  // 3: ranks 1, 3, 6, 10, 15, 21, 28, 36 … #?  (answer 45)
+  {kind: 'seq', ranks: [1, 3, 6, 10, 15, 21, 28, 36], need: 2},
+  // 4: only the holo cards count: their first letters, left to right, spell PICKLE (all nine together is nonsense)
+  {kind: 'show', names: ['Pyrarrmaniac', 'Fast Travel', 'Interstellrarr', 'Chaos Construct', 'Moonship Welters', 'Kinetic Disorption', 'Limbotism', 'Disco Dance', 'EGG NEVER CLEAR RE'],
+   holo: ['Pyrarrmaniac', 'Interstellrarr', 'Chaos Construct', 'Kinetic Disorption', 'Limbotism', 'EGG NEVER CLEAR RE'], need: 3},
+  // 5: empty except one sleeve → #/repapniht
+  {kind: 'last', need: 4},
+];
+async function renderSleeves() {
+  let st;
+  try { st = await rpc('arg_state', {p_token: S.token}); } catch (e) { app.innerHTML = '<div class="panel">Page not found.</div>'; return; }
+  S.slv = S.slv || {page: 0}; S.slvFlip = S.slvFlip || new Set();
+  const byName = n => S.levels.find(l => l.name === n), byRank = r => S.levels.find(l => l.rank === r);
+  const draw = (msg, ok) => {
+    S.slv.page = Math.min(S.slv.page, SLEEVE_PAGES.length - 1);
+    const p = SLEEVE_PAGES[S.slv.page], locked = p.need && st.stage < p.need;
+    let cells = [];
+    if (p.kind === 'flip') {
+      const ls = p.names.map(byName), order = ls.filter(Boolean).slice().sort((a, b) => (a.rank || 999) - (b.rank || 999));
+      cells = ls.map((l, i) => { const k = 'f' + i, letter = l ? p.word[order.indexOf(l)] || '' : '';
+        return `<div class="slv"><div class="flip3 ${S.slvFlip.has(k) ? 'on' : ''}" data-fk="${k}"><div class="fin"><div class="ff">${l ? cardHTML(l) : ''}</div><div class="fb">${letter}</div></div></div></div>`; });
+    } else if (p.kind === 'show' || p.kind === 'seq') {
+      const ls = p.kind === 'seq' ? p.ranks.map(byRank) : p.names.map(byName);
+      cells = ls.map(l => `<div class="slv">${l ? `<div class="flip3 tapok"><div class="fin"><div class="ff">${cardHTML(l, {holo: (p.holo || []).includes(l.name)})}</div></div></div>` : ''}</div>`);
+      if (p.kind === 'seq') cells.push(`<div class="slv"><div class="pencil" style="font-size:20px">#?</div></div>`);
+      else if (p.blank) cells.push(`<div class="slv"><div class="pencil" style="font-size:20px">?</div></div>`);
+      for (let i = 0; i < (p.pad || 0); i++) cells.push('<div class="slv"></div>');
+    } else {
+      cells = [0, 1, 2, 3, 4, 5, 6, 7].map(() => '<div class="slv"></div>');
+      cells.push(`<div class="slv last" id="lastslv"><div class="pencil">?</div></div>`);
+    }
+    const done = st.finished ? `<div class="panel" style="max-width:720px;margin:14px auto 0;text-align:center">${st.place ? `<h2 style="margin:0">You were ${['1st', '2nd', '3rd'][st.place - 1] || st.place + 'th'} of ${st.slots}.</h2><p class="muted">The reward is in your collection.</p>` : `<h2 style="margin:0">You solved it.</h2><p class="muted">All ${st.slots} were already taken.</p>`}</div>` : '';
+    app.innerHTML = `<div class="sl-term"><input class="field" id="slcmd" placeholder="_" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary" id="slgo">↵</button></div>
+      <div class="sl-reply ${ok ? 'ok' : ''}" id="slreply">${esc(msg || '')}</div>
+      <div class="binder"><div class="rings"><i></i><i></i><i></i></div>
+        <div class="bhead"><span>page ${S.slv.page + 1}</span><span>${st.claimed}/${st.slots}</span></div>
+        <div style="position:relative"><div class="bgrid" style="visibility:${locked ? 'hidden' : 'visible'}">${cells.join('')}</div>${locked ? '<div class="bseal">SEALED</div>' : ''}</div>
+        <div class="bnav"><button id="slprev" ${S.slv.page ? '' : 'disabled'}>← back</button><button id="slnext" ${S.slv.page < SLEEVE_PAGES.length - 1 ? '' : 'disabled'}>next →</button></div>
+      </div>${done}`;
+    $('#slprev').onclick = () => { S.slv.page--; draw(); };
+    $('#slnext').onclick = () => { S.slv.page++; draw(); };
+    app.querySelectorAll('[data-fk]').forEach(el => el.onclick = () => { const k = el.dataset.fk; S.slvFlip.has(k) ? S.slvFlip.delete(k) : S.slvFlip.add(k); el.classList.toggle('on'); });
+    if ($('#lastslv')) $('#lastslv').onclick = () => { $('#lastslv').innerHTML = '<div class="pencil" style="animation:none;opacity:.55">#/repapniht</div>'; };
+    const send = async () => {
+      const box = $('#slcmd'), v = box.value.trim(); box.value = ''; if (!v) return;
+      const k = v.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const jokes = {help: 'no.', hint: 'read.', hello: '…', hi: '…', goldenfyre: 'not here.', syne: 'who?', open: 'open what?', sleeves: 'yes.'};
+      if (jokes[k]) { draw(jokes[k]); return; }
+      try {
+        const r = await rpc('arg_submit', {p_token: S.token, p_text: v});
+        if (r.ok) {
+          const before = st.stage; st.stage = Math.max(st.stage, r.stage || 0);
+          if (r.finished) { st = await rpc('arg_state', {p_token: S.token}); if (r.place) await loadMyCards(); }
+          else if (st.stage > before) S.slv.page = Math.min(st.stage, SLEEVE_PAGES.length - 1);
+          draw(r.msg, true); return;
+        }
+        if (r.msg) { draw(r.msg + (r.wait ? ` (${r.wait}s)` : '')); return; }
+      } catch (e) { draw(e.message); return; }
+      draw(''); $('#slcmd').classList.add('sl-shake');
+    };
+    $('#slgo').onclick = send; $('#slcmd').onkeydown = e => { if (e.key === 'Enter') send(); };
+  };
+  draw();
+}
+// the ending: the glitched card from the news fixes itself into KRYPTOS
+function argReveal(r) {
+  clearInterval(S._gt);
+  const kl = S.byKey['EVENTREWARD_kryptos'];
+  const o = document.createElement('div'); o.className = 'argrev';
+  o.innerHTML = `<div class="argstage"><div class="argflip"><div class="argin"><div class="argf">${glitchCardHTML()}</div><div class="argb">${kl ? cardHTML(kl) : ''}</div></div></div>
+    <div class="argtitle" id="argt"></div><div class="argbtns" id="argbtns"></div></div>`;
+  document.body.appendChild(o);
+  const g = o.querySelector('.gwrap'); g.classList.add('wild');
+  const setName = t => o.querySelectorAll('.gwrap .nm').forEach(e => e.textContent = t);
+  const target = 'KRYPTOS', junk = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#/▓░▒█';
+  const rnd = n => Array.from({length: n}, () => junk[Math.floor(Math.random() * junk.length)]).join('');
+  let fixed = 0, tick = 0;
+  setTimeout(() => {
+    const iv = setInterval(() => {
+      tick++;
+      if (tick % 5 === 0) fixed++;
+      setName(target.slice(0, fixed) + rnd(target.length - fixed));
+      if (fixed >= target.length) {
+        clearInterval(iv); setName(target);
+        g.classList.remove('wild'); g.classList.add('calm');
+        setTimeout(() => { o.classList.add('flash'); o.querySelector('.argflip').classList.add('on'); }, 700);
+        setTimeout(() => {
+          o.querySelector('#argt').textContent = 'KRYPTOS';
+          o.querySelector('#argbtns').innerHTML = r.place ? '<button class="btn primary" id="argclaim">Claim</button>' : '<button class="btn" id="argclaim">…</button>';
+          o.querySelector('#argclaim').onclick = () => {
+            o.querySelector('#argt').style.letterSpacing = '1px'; o.querySelector('#argt').innerHTML = r.place ? `You're ${['1st', '2nd', '3rd'][r.place - 1] || r.place + 'th'} of ${r.slots || 3}.` : `All ${r.slots || 3} were already taken.`;
+            o.querySelector('#argbtns').innerHTML = '<button class="btn" id="argclose">Close</button>';
+            o.querySelector('#argclose').onclick = () => { o.remove(); renderHome(); };
+          };
+        }, 1700);
+      }
+    }, 70);
+  }, 1400);
+}
+async function renderThinpaper() {
+  let st; try { st = await rpc('arg_state', {p_token: S.token}); } catch (e) { st = null; }
+  if (!st || st.stage < 4) { app.innerHTML = '<div class="panel">Page not found.</div>'; return; }
+  app.innerHTML = `<div style="min-height:50vh;display:flex;align-items:center;justify-content:center"><div style="transform:scaleX(-1);font:italic 22px/1.5 'Segoe Print','Bradley Hand','Comic Sans MS',cursive;color:#b9b3a3;opacity:.75;text-align:center">cypher</div></div>`;
+}
 function renderNews() {
   const guide = GUIDE.filter(g => !g.flag || S.me?.[g.flag]);
-  app.innerHTML = `<div class="panel"><h2>How to</h2><div class="guide">${guide.map(g => `<div class="gitem"><b>${esc(g.t)}</b><div class="muted" style="font-size:13px;margin:2px 0 8px">${esc(g.d)}</div><img src="${GUIDE_IMG[g.img]}" alt="" loading="lazy"></div>`).join('')}</div></div>
+  app.innerHTML = `${S.me?.arg_open ? `<div class="panel" style="display:flex;justify-content:center">${glitchCardHTML()}</div>` : ''}<div class="panel"><h2>How to</h2><div class="guide">${guide.map(g => `<div class="gitem"><b>${esc(g.t)}</b><div class="muted" style="font-size:13px;margin:2px 0 8px">${esc(g.d)}</div><img src="${GUIDE_IMG[g.img]}" alt="" loading="lazy"></div>`).join('')}</div></div>
     <div class="panel"><h2>News</h2>${SHOWN_LOG.map((c, i) => `<div class="newsitem"><h3 style="margin:${i ? '18px' : '4px'} 0 6px">Update ${c.v}${i === 0 ? ' <span class="cbadge plus">LATEST</span>' : ''}</h3>
     <ul class="wn">${c.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div>`;
-  localStorage.setItem('gacha_seen_v', SHOWN_LOG[0].v); newsDot();
+  localStorage.setItem('gacha_seen_v', SHOWN_LOG[0].v); newsDot(); glitchTick();
 }
 // ---------------- events ----------------
 async function loadEvent() {
