@@ -1877,7 +1877,7 @@ function collectionGrid(cards) {
       return g.length ? stackHTML(l, g) : `<div class="unvwrap">${cardHTML(l, {missing: true, golden: true})}<div class="unvfound ${who ? 'got' : ''}">${who ? 'Golden: <b>' + esc(who) + '</b>' : 'Not found yet'}</div></div>`; }).join('')}</div>` : '<p class="muted">Nothing here.</p>';
   }
   if (f.tier === 'event') {   // event reward cards (count here) and event cards you own (they only count in their event)
-    const rw = S.levels.filter(l => l.tier === 'eventreward' && (cp[l.key] || S.levels.some(x => x.tier === 'event' && x.info?.event === l.info?.event && cp[x.key]) || l.info?.event === S.event?.id) && matchQ(l, f.q)).sort((a, b) => a.points - b.points);
+    const rw = S.levels.filter(l => l.tier === 'eventreward' && (cp[l.key] || l.key === 'EVENTREWARD_kryptos' || S.levels.some(x => x.tier === 'event' && x.info?.event === l.info?.event && cp[x.key]) || l.info?.event === S.event?.id) && matchQ(l, f.q)).sort((a, b) => a.points - b.points);
     const ev = S.levels.filter(l => l.tier === 'event' && cp[l.key] && matchQ(l, f.q)).sort((a, b) => TIERS.indexOf(a.info?.rarity) - TIERS.indexOf(b.info?.rarity));
     return (rw.length ? `<div class="label" style="margin:4px 0 8px">Reward cards · count in your score</div><div class="grid" style="row-gap:24px">${rw.map(l => cp[l.key] ? stackHTML(l, cp[l.key]) : cardHTML(l, {missing: true})).join('')}</div>` : '')
       + (ev.length ? `<div class="label" style="margin:18px 0 8px">Event cards · only count in their event ${S.event ? '<a href="#/event/collection">(open event collection →)</a>' : ''}</div><div class="grid" style="row-gap:24px">${ev.map(l => stackHTML(l, cp[l.key])).join('')}</div>` : '')
