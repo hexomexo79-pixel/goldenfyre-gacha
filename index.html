@@ -2317,7 +2317,7 @@ async function renderNewTrade(name) {
     const chip = (g, v, t) => `<button class="chip ${f[g] === v ? 'on' : ''}" data-${id}="${g}:${v}">${t}</button>`, ev = inEv();
     const kinds = ev ? [['levels', 'Levels'], ...(S.levels.some(l => l.tier === 'event' && l.info?.event === S.event?.id && l.info?.kind === 'player') ? [['players', '★ Creators']] : [])]
       : [['levels', 'Levels'], ...(S.me.player_cards ? [['players', '★ Players']] : [])];   // event cards only trade for event cards
-    return `${kinds.length ? `<div class="chips" style="margin:0 0 6px">${kinds.map(([v, t]) => chip('k', v, t)).join('')}${ev ? '' : `<button class="chip ${f.u ? 'on' : ''}" data-${id}="u:${f.u ? '' : '1'}"><span class="unvtxt">Unverified</span></button>`}</div>` : ''}
+    return `${kinds.length ? `<div class="chips" style="margin:0 0 6px">${kinds.map(([v, t]) => chip('k', v, t)).join('')}${ev ? '' : `<button class="chip ${f.u ? 'on' : ''}" data-${id}="u:${f.u ? '' : '1'}">${f.u ? 'Unverified' : '<span class="unvtxt">Unverified</span>'}</button>`}</div>` : ''}
       <div class="chips" style="margin:0 0 6px">${chip('s', 'all', 'All')}${chip('s', 'holo', '✦ Holo')}${S.me.golden_cards ? chip('s', 'golden', '★ Golden') : ''}${chip('s', 'dupes', 'Dupes')}</div>
       <div class="chips" style="margin:0 0 8px">${chip('r', 'all', 'Every rarity')}${[...TIERS].reverse().map(t => chip('r', t, t[0].toUpperCase() + t.slice(1))).join('')}</div>`;
   };
