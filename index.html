@@ -2304,7 +2304,7 @@ async function renderNewTrade(name) {
     const ev = inEv(), lvOf = c => S.byKey[c.level_key], isE = c => lvOf(c)?.tier === 'event', cur = c => isE(c) && lvOf(c)?.info?.event === S.event?.id;
     const isPC = c => ev ? lvOf(c)?.info?.kind === 'player' : isP(c);   // player card (main) / creator card (event)
     const kindOk = c => f.k === 'event' ? cur(c) : f.k === 'main' ? !isE(c) : (ev ? cur(c) : !isE(c)) && (f.k === 'players') === isPC(c);   // 'event' on the main page / 'main' on the event page = the other side's cards
-    let pool = cards.filter(c => !c.locked && !sel.some(s => s.id === c.id) && lvOf(c) && matchQ(lvOf(c), q) && kindOk(c) && (!f.u || isU(c)) && (f.u || f.r === 'all' || rarOf(lvOf(c)) === f.r));
+    let pool = cards.filter(c => !c.locked && lvOf(c)?.tier !== 'eventreward' && !sel.some(s => s.id === c.id) && lvOf(c) && matchQ(lvOf(c), q) && kindOk(c) && (!f.u || isU(c)) && (f.u || f.r === 'all' || rarOf(lvOf(c)) === f.r));
     if (f.s === 'holo') pool = pool.filter(c => c.holo && !c.golden);
     if (f.s === 'golden') pool = pool.filter(c => c.golden);
     let cp = copiesOf(pool);
