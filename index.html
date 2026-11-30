@@ -2639,6 +2639,9 @@ async function boot() {
 setInterval(() => { if (S.token && S.me) { rpc('my_trades', {p_token: S.token}).then(updateTradeDot).catch(() => {}); rpc('my_clan', {p_token: S.token}).then(updateClanDot).catch(() => {}); } }, 30000);
 // ---- What's new: add a new entry at the TOP for each update ----
 const CHANGELOG = [
+  {v: 14, title: 'Update', items: [
+    "The hunt is over: all 5 Kryptos cards have been found. Thanks to everyone who tried!"
+  ]},
   {v: 13, title: 'Update', items: [
     "NEW Unverified cards: Space Race by AltifyNeverDies, Untitled by Wizard, and Apollo 11 by Zoomi",
     "Event reward cards can't be traded anymore",
