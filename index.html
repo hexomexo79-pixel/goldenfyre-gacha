@@ -2730,7 +2730,7 @@ const SLEEVE_PAGES = [
   // 1: tap to flip. Each back has a letter; in list order (by rank) they spell BREAKSEAL (letters follow the cards' current ranks)
   {kind: 'flip', names: ['Aurora', 'Goldenfyre Challenge', 'LARP', 'Petal', 'Sakupenhouse', 'Paparazzi', 'Octane', 'Budgetscapes', 'Octagon Force'], word: 'BREAKSEAL'},
   // 2: everyone verified their own level except on one card (Heatwave). Its verifier is the answer.
-  {kind: 'show', names: ['No Cure', 'The Abyss', 'Going Home', 'MIOKII ALWAYS CLEAR', 'Heatwave', 'Gate', 'colon three circles', 'CUBED', 'Thumper'], need: 1},
+  {kind: 'flip', names: ['No Cure', 'The Abyss', 'Going Home', 'MIOKII ALWAYS CLEAR', 'Heatwave', 'Gate', 'colon three circles', 'CUBED', 'Thumper'], back: 'odd one out', need: 1},
   // 3: ranks 1, 3, 6, 10, 15, 21, 28, 36 … #?  (answer 45)
   {kind: 'seq', ranks: [1, 3, 6, 10, 15, 21, 28, 36], need: 2},
   // 4: only the holo cards count: their first letters, left to right, spell PICKLE (all nine together is nonsense)
@@ -2750,8 +2750,8 @@ async function renderSleeves() {
     let cells = [];
     if (p.kind === 'flip') {
       const ls = p.names.map(byName), order = ls.filter(Boolean).slice().sort((a, b) => (a.rank || 999) - (b.rank || 999));
-      cells = ls.map((l, i) => { const k = 'f' + i, letter = l ? p.word[order.indexOf(l)] || '' : '';
-        return `<div class="slv"><div class="flip3 ${S.slvFlip.has(k) ? 'on' : ''}" data-fk="${k}"><div class="fin"><div class="ff">${l ? cardHTML(l) : ''}</div><div class="fb">${letter}</div></div></div></div>`; });
+      cells = ls.map((l, i) => { const k = S.slv.page + ':' + i, letter = p.back || (l ? p.word[order.indexOf(l)] || '' : '');
+        return `<div class="slv"><div class="flip3 ${S.slvFlip.has(k) ? 'on' : ''}" data-fk="${k}"><div class="fin"><div class="ff">${l ? cardHTML(l) : ''}</div><div class="fb"${p.back ? ' style="font-size:clamp(11px,3.2vw,15px);letter-spacing:1px;text-align:center;padding:6px;line-height:1.3"' : ''}>${letter}</div></div></div></div>`; });
     } else if (p.kind === 'show' || p.kind === 'seq') {
       const ls = p.kind === 'seq' ? p.ranks.map(byRank) : p.names.map(byName);
       cells = ls.map(l => `<div class="slv">${l ? `<div class="flip3 tapok"><div class="fin"><div class="ff">${cardHTML(l, {holo: (p.holo || []).includes(l.name)})}</div></div></div>` : ''}</div>`);
