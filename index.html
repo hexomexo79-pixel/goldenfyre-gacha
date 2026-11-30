@@ -2762,7 +2762,7 @@ async function renderSleeves() {
       cells = [0, 1, 2, 3, 4, 5, 6, 7].map(() => '<div class="slv"></div>');
       cells.push(`<div class="slv last" id="lastslv"><div class="pencil">?</div></div>`);
     }
-    const done = st.finished ? `<div class="panel" style="max-width:720px;margin:14px auto 0;text-align:center">${st.place ? `<h2 style="margin:0">You were ${['1st', '2nd', '3rd'][st.place - 1] || st.place + 'th'} of ${st.slots}.</h2><p class="muted">The reward is in your collection.</p>` : `<h2 style="margin:0">You solved it.</h2><p class="muted">All ${st.slots} were already taken.</p>`}</div>` : '';
+    const done = st.finished ? `<div class="panel" style="max-width:720px;margin:14px auto 0;text-align:center">${st.place ? `<h2 style="margin:0">You were ${['1st', '2nd', '3rd', '4th', '5th'][st.place - 1] || st.place + 'th'} of ${st.slots}.</h2><p class="muted">The reward is in your collection.</p>` : `<h2 style="margin:0">You solved it.</h2><p class="muted">All ${st.slots} were already taken.</p>`}</div>` : '';
     app.innerHTML = `<div class="sl-term"><input class="field" id="slcmd" placeholder="_" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary" id="slgo">↵</button></div>
       <div class="sl-reply ${ok ? 'ok' : ''}" id="slreply">${esc(msg || '')}</div>
       <div class="binder"><div class="rings"><i></i><i></i><i></i></div>
@@ -2821,7 +2821,7 @@ function argReveal(r) {
           o.querySelector('#argt').textContent = 'KRYPTOS';
           o.querySelector('#argbtns').innerHTML = r.place ? '<button class="btn primary" id="argclaim">Claim</button>' : '<button class="btn" id="argclaim">…</button>';
           o.querySelector('#argclaim').onclick = () => {
-            o.querySelector('#argt').style.letterSpacing = '1px'; o.querySelector('#argt').innerHTML = r.place ? `You're ${['1st', '2nd', '3rd'][r.place - 1] || r.place + 'th'} of ${r.slots || 3}.` : `All ${r.slots || 3} were already taken.`;
+            o.querySelector('#argt').style.letterSpacing = '1px'; o.querySelector('#argt').innerHTML = r.place ? `You're ${['1st', '2nd', '3rd', '4th', '5th'][r.place - 1] || r.place + 'th'} of ${r.slots || 5}.` : `All ${r.slots || 5} were already taken.`;
             o.querySelector('#argbtns').innerHTML = '<button class="btn" id="argclose">Close</button>';
             o.querySelector('#argclose').onclick = () => { o.remove(); renderHome(); };
           };
@@ -2986,7 +2986,7 @@ async function renderEvent(page = 'packs') {
       ${evChips(() => renderEvent('collection'), cards, cp)}<div id="evgrid">${evGrid(cards, cp)}</div></div>
       ${rw.length ? `<div class="panel"><h2>Reward cards · ${rw.filter(l => own[l.key]).length}/${rw.length}</h2><p class="muted" style="margin:-4px 0 12px;font-size:13px">From the reward track. They count in your main score and make your event timers faster.</p>
         <div class="grid">${rw.map(l => cardHTML(l, {missing: !own[l.key]})).join('')}</div></div>` : ''}
-      ${S.byKey['EVENTREWARD_kryptos'] ? `<div class="panel"><h2>Secret</h2><p class="muted" style="margin:-4px 0 12px;font-size:13px">Only 3 exist.</p>
+      ${S.byKey['EVENTREWARD_kryptos'] ? `<div class="panel"><h2>Secret</h2><p class="muted" style="margin:-4px 0 12px;font-size:13px">Only 5 exist.</p>
         <div class="grid">${cardHTML(S.byKey['EVENTREWARD_kryptos'], {missing: !own['EVENTREWARD_kryptos']})}</div></div>` : ''}`;
     if ($('#evHx')) $('#evHx').onclick = () => holoExtras('event', () => renderEvent('collection'));
     $('#evCraftAll').onclick = async () => {
