@@ -883,10 +883,26 @@ const fmtSecs = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 function creatorsOf(l) { const out = [], seen = new Set(); for (const a of [l.author, ...(l.co_authors || [])]) { const k = ckey(a); if (k && !seen.has(k)) { seen.add(k); out.push(String(a).trim()); } } return out; }
 // browser storage, kept separate for the real and test servers
 const LSK = k => 'gacha_' + k + '_' + String(CFG.SUPABASE_URL || '').replace(/^https?:\/\//, '').slice(0, 12);
-const lsSet = (k, v) => { try { localStorage.setItem(LSK(k), JSON.stringify(v)); return true; } catch (e) { return false; } };
+const lsSet = (k, v) => { const j = JSON.stringify(v);
+  try { localStorage.setItem(LSK(k), j); return true; } catch (e) {}
+  try { if (k !== 'av') localStorage.removeItem(LSK('av')); localStorage.setItem(LSK(k), j); return true; } catch (e) { return false; } };   // pictures cache is the first to go if storage is full
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(LSK(k)) || 'null'); } catch (e) { return null; } };
 // the cards list (with its pictures) is only downloaded again when it changed on the server
+const LV_COLS = 'key,rank,name,author,verifier,video_id,tier,points,co_authors,info';
 async function fetchLevels() {
+  // newer server: card list without pictures, pictures fetched one by one only when new or changed
+  let v2 = null; try { v2 = await rpc('levels_version2'); } catch (e) {}
+  if (v2) {
+    let lv = null; const c = lsGet('lv2'); if (c && c.v === v2 && Array.isArray(c.d)) lv = c.d;
+    if (!lv) { lv = await fetchAll(() => sb.from('levels').select(LV_COLS).order('rank', {ascending: true, nullsFirst: false})); lsSet('lv2', {v: v2, d: lv}); }
+    try { localStorage.removeItem(LSK('lv')); } catch (e) {}
+    const img = lsGet('img') || {};
+    try { const fp = await rpc('level_images_fp'), need = Object.keys(fp).filter(k => !img[k] || img[k].v !== fp[k]);
+      for (let i = 0; i < need.length; i += 60) { const part = need.slice(i, i + 60), m = await rpc('level_images', {p_keys: part}); for (const k of part) img[k] = {v: fp[k], d: m[k] || ''}; }
+      for (const k of Object.keys(img)) if (!(k in fp)) delete img[k];
+      if (need.length) lsSet('img', img); } catch (e) {}
+    return lv.map(l => ({...l, image: img[l.key]?.d || null}));
+  }
   let ver = null; try { ver = await rpc('levels_version'); } catch (e) {}
   if (ver) { const c = lsGet('lv'); if (c && c.v === ver && Array.isArray(c.d)) return c.d; }
   const lv = await fetchAll(() => sb.from('levels').select('*').order('rank', {ascending: true, nullsFirst: false}));
@@ -993,7 +1009,7 @@ function scoreInfo(own, claimed = [], cclaimed = []) {
   }
   if (byTier.unverified) {   // Mirror: each Unverified card is worth your best card
     let best = 0;
-    for (const [k, o] of Object.entries(own)) { const l = S.byKey[k]; if (l && l.tier !== 'unverified' && l.tier !== 'eventreward') best = Math.max(best, l.points * lvMult(o)); }   // copies your best card's full value (event reward cards never count as your best card) (golden 10x included)
+    for (const [k, o] of Object.entries(own)) { const l = S.byKey[k]; if (l && !['unverified', 'eventreward', 'event'].includes(l.tier)) best = Math.max(best, l.points * lvMult(o)); }   // copies your best card's full value (event cards and event reward cards never count as your best card) (golden 10x included)
     const now = byTier.unverified.n * best; base += now - byTier.unverified.pts; byTier.unverified.pts = now;
   }
   if (byTier.eventreward) {   // event reward cards: flat points + a share of your best level card (Easy 10% ... Insane 30%)
@@ -1050,10 +1066,25 @@ async function fillAvatars(rows) {
   for (const r of rows) if ('av' in r) r.avatar = r.av && AVC[r.user_id] ? AVC[r.user_id].d : null;
 }
 // the leaderboard is refreshed at most every 45s (force = right now, e.g. after saving your profile)
+// everyone's card lists are saved in the browser; only players whose cards changed are downloaded again
+const OWNC = lsGet('own') || {};
+let LITE = true;
+async function fetchBoard() {
+  if (LITE) { try {
+    const b = await rpc('leaderboard_lite'), need = b.filter(r => !OWNC[r.user_id] || OWNC[r.user_id].v !== r.ofp).map(r => r.user_id);
+    for (let i = 0; i < need.length; i += 40) { const part = need.slice(i, i + 40), m = await rpc('owned_of', {p_ids: part});
+      for (const id of part) OWNC[id] = {v: b.find(r => r.user_id === id).ofp, d: m[id] || []}; }
+    if (need.length) lsSet('own', OWNC);
+    for (const r of b) r.owned = OWNC[r.user_id]?.d || [];
+    return b; } catch (e) { LITE = false; } }
+  return rpc('leaderboard');
+}
 async function loadBoard(force) {
   if (!force && S.boardAt && Date.now() - S.boardAt < 45000 && S.board.length) return S.board;
   if (S._boardP) return S._boardP;
-  S._boardP = (async () => { const [b, c] = await Promise.all([rpc('leaderboard'), rpc('clans_list')]); await fillAvatars(b); S.board = b; S.clans = c; S.boardAt = Date.now(); return b; })()
+  const clans = force || !S.clansAt || Date.now() - S.clansAt > 300000 || !S.clans?.length;   // clan list: every 5 min at most
+  S._boardP = (async () => { const [b, c] = await Promise.all([fetchBoard(), clans ? rpc('clans_list') : null]); await fillAvatars(b);
+    S.board = b; if (c) { S.clans = c; S.clansAt = Date.now(); } S.boardAt = Date.now(); return b; })()
     .finally(() => { S._boardP = null; });
   return S._boardP;
 }
@@ -3038,7 +3069,7 @@ async function boot() {
   rpc('my_trades', {p_token: S.token}).then(updateTradeDot).catch(() => {});
   rpc('my_clan', {p_token: S.token}).then(updateClanDot).catch(() => {});
 }
-setInterval(() => { if (S.token && S.me) { rpc('my_trades', {p_token: S.token}).then(updateTradeDot).catch(() => {}); rpc('my_clan', {p_token: S.token}).then(updateClanDot).catch(() => {}); } }, 30000);
+setInterval(() => { if (S.token && S.me && !document.hidden) { rpc('my_trades', {p_token: S.token}).then(updateTradeDot).catch(() => {}); rpc('my_clan', {p_token: S.token}).then(updateClanDot).catch(() => {}); } }, 60000);
 // ---- What's new: add a new entry at the TOP for each update ----
 const CHANGELOG = [
   {v: 16, title: 'Update', items: [
