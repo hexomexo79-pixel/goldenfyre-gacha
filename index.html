@@ -674,8 +674,8 @@ body.evth-upcoming1 .pack.event{background:linear-gradient(165deg,#2c0202 0%,#7f
 .phead .shw{margin-left:auto;gap:10px}.phead .shw .sc{zoom:.62}.phead .shw .sctip{font-size:22px;bottom:calc(100% + 12px);padding:5px 12px}
 @media (max-width:600px){.lbrow:has(.shw){flex-wrap:wrap}.lbrow .shw{order:9;width:100%;justify-content:flex-start;padding-left:40px;gap:8px}.lbrow .shw .sq{width:62px;height:62px}.sqn{font-size:9.5px}.phead{flex-wrap:wrap}.phead .shw{margin-left:0;width:100%;justify-content:center}.phead .shw .sc{zoom:.48}}
 .bpick>div{position:relative}
-.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;max-height:620px;overflow-y:auto;padding:10px 8px 10px 10px;margin:0 -8px 10px -10px}.pgrid .codds{display:none}.pgrid>div.bsel{outline-offset:3px;border-radius:12px}
-@media (max-width:600px){.pgrid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:10px;max-height:520px}}.snum{position:absolute;top:-7px;left:-7px;z-index:9;background:#fff;color:#000;border-radius:50%;width:22px;height:22px;font:900 13px/22px system-ui,sans-serif;text-align:center;font-style:normal}
+.picgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;max-height:620px;overflow-y:auto;padding:10px 8px 10px 10px;margin:0 -8px 10px -10px}.picgrid .codds{display:none}.picgrid>div.bsel{outline-offset:3px;border-radius:12px}
+@media (max-width:600px){.picgrid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:10px;max-height:520px}}.snum{position:absolute;top:-7px;left:-7px;z-index:9;background:#fff;color:#000;border-radius:50%;width:22px;height:22px;font:900 13px/22px system-ui,sans-serif;text-align:center;font-style:normal}
 /* owners strip in the card popup */
 .ostrip{margin:10px 0 6px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
 .ofirst{font-weight:800;color:#ffd36b;margin-bottom:8px;font-size:14px}.ofirst.none{color:var(--muted);font-weight:600}
@@ -2571,12 +2571,12 @@ async function renderProfile() {
       <p class="muted" style="margin-top:-4px">Pick up to 3 cards to show at the top of your profile. People can hover them (they tilt) and click to see the card.</p>
       <input class="field" id="sfq" type="search" placeholder="Search name or #rank" value="${esc(sq)}" style="width:100%;max-width:340px;margin-bottom:10px">
       <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">${SF.filter(([k]) => k === 'all' || k === 'picked' || mineL.some(l => k === 'holo' ? own[l.key].holo : k === 'golden' ? own[l.key].golden : scat(l) === k)).map(([k, t]) => `<button class="chip ${sf === k ? 'on' : ''}" data-sf="${k}">${t}</button>`).join('')}</div>
-      <div class="bpick pgrid">${mineL.map(l => `<div data-s="${esc(l.key)}" class="${show.includes(l.key) ? 'bsel' : ''}">${show.includes(l.key) ? `<i class="snum">${show.indexOf(l.key) + 1}</i>` : ''}${cardHTML(l, {holo: own[l.key].holo, golden: own[l.key].golden})}</div>`).join('') || '<span class="muted">Open some packs first!</span>'}</div>
+      <div class="bpick picgrid">${mineL.map(l => `<div data-s="${esc(l.key)}" class="${show.includes(l.key) ? 'bsel' : ''}">${show.includes(l.key) ? `<i class="snum">${show.indexOf(l.key) + 1}</i>` : ''}${cardHTML(l, {holo: own[l.key].holo, golden: own[l.key].golden})}</div>`).join('') || '<span class="muted">Open some packs first!</span>'}</div>
       ${show.length ? '<button class="btn sm" id="rmS">Clear showcase</button>' : ''}
     </div>
     <div class="panel"><h2>Banner</h2>
       <p class="muted" style="margin-top:-4px">Event cards are listed first. Your banner shows behind your row on the leaderboards.</p>
-      <div class="bpick pgrid">${mineL.map(l => `<div data-b="${esc(l.key)}" class="${banner === l.key ? 'bsel' : ''}">${cardHTML(l, {holo: own[l.key].holo, golden: own[l.key].golden})}</div>`).join('') || '<span class="muted">Open some packs first!</span>'}</div>
+      <div class="bpick picgrid">${mineL.map(l => `<div data-b="${esc(l.key)}" class="${banner === l.key ? 'bsel' : ''}">${cardHTML(l, {holo: own[l.key].holo, golden: own[l.key].golden})}</div>`).join('') || '<span class="muted">Open some packs first!</span>'}</div>
       ${banner ? '<button class="btn sm" id="rmB">No banner</button>' : ''}
     </div>
     <div class="row"><button class="btn primary" id="saveP">Save profile</button></div>
