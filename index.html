@@ -2524,7 +2524,12 @@ async function renderProfile() {
   const me = myRow();
   let avatar = me.avatar || '', banner = me.banner_key || '';
   const own = ownership(S.myCards);
-  let show = (me.showcase || []).filter(k => own[k]);
+  let show = (me.showcase || []).filter(k => own[k]), sf = 'all', sq = '';
+  const scat = l => ['event', 'eventreward'].includes(l.tier) ? 'event' : l.tier === 'player' ? 'player' : ['unverified', 'uplayer'].includes(l.tier) ? 'unverified' : 'level';
+  const SF = [['all', 'All'], ['picked', 'Picked'], ['event', '◆ Event'], ['level', 'Levels'], ['player', '★ Players'], ['unverified', 'Unverified'], ['holo', '✦ Holo'], ['golden', '★ Golden']];
+  const applySF = () => document.querySelectorAll('[data-s]').forEach(d => { const k = d.dataset.s, l = S.byKey[k], o = own[k];
+    const okF = sf === 'all' || (sf === 'picked' ? show.includes(k) : sf === 'holo' ? o.holo : sf === 'golden' ? o.golden : scat(l) === sf);
+    d.classList.toggle('hidden', !(okF && (!sq || l.name.toLowerCase().includes(sq) || ('#' + (l.rank || '')) === sq))); });
   const pri = l => l.tier === 'eventreward' ? 0 : l.tier === 'event' ? (l.info?.event === S.event?.id ? 1 : 2) : ['unverified', 'uplayer'].includes(l.tier) ? 3 : 4;
   const mineL = S.levels.filter(l => own[l.key]).sort((a, b) => pri(a) - pri(b) || (a.tier === 'event' && b.tier === 'event' ? (evRank(a) || 999) - (evRank(b) || 999) : 0));
   const ownedArr = Object.entries(own).map(([k, x]) => [k, !!x.holo, x.count, !!x.golden]);
@@ -2539,6 +2544,8 @@ async function renderProfile() {
     </div>
     <div class="panel"><h2>Showcase <span class="muted" style="font-size:14px;font-weight:600">${show.length}/3</span></h2>
       <p class="muted" style="margin-top:-4px">Pick up to 3 cards to show next to your name on the leaderboard and on your profile. People can hover them (they tilt) and click to see the card.</p>
+      <input class="field" id="sfq" type="search" placeholder="Search name or #rank" value="${esc(sq)}" style="width:100%;max-width:340px;margin-bottom:10px">
+      <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">${SF.filter(([k]) => k === 'all' || k === 'picked' || mineL.some(l => k === 'holo' ? own[l.key].holo : k === 'golden' ? own[l.key].golden : scat(l) === k)).map(([k, t]) => `<button class="chip ${sf === k ? 'on' : ''}" data-sf="${k}">${t}</button>`).join('')}</div>
       <div class="minis bpick">${mineL.map(l => `<div data-s="${esc(l.key)}" class="${show.includes(l.key) ? 'bsel' : ''}">${show.includes(l.key) ? `<i class="snum">${show.indexOf(l.key) + 1}</i>` : ''}${cardHTML(l, {mini: true, holo: own[l.key].holo, golden: own[l.key].golden})}</div>`).join('') || '<span class="muted">Open some packs first!</span>'}</div>
       ${show.length ? '<button class="btn sm" id="rmS">Clear showcase</button>' : ''}
     </div>
@@ -2555,6 +2562,9 @@ async function renderProfile() {
     if ($('#rmB')) $('#rmB').onclick = () => { banner = ''; draw(); };
     document.querySelectorAll('[data-b]').forEach(d => d.onclick = e => { e.stopPropagation(); banner = d.dataset.b; draw(); });
     if ($('#rmS')) $('#rmS').onclick = () => { show = []; draw(); };
+    document.querySelectorAll('[data-sf]').forEach(b => b.onclick = () => { sf = b.dataset.sf; document.querySelectorAll('[data-sf]').forEach(x => x.classList.toggle('on', x === b)); applySF(); });
+    $('#sfq').oninput = e => { sq = e.target.value.trim().toLowerCase(); applySF(); };
+    applySF();
     document.querySelectorAll('[data-s]').forEach(d => d.onclick = e => { e.stopPropagation(); const k = d.dataset.s;
       if (show.includes(k)) show = show.filter(x => x !== k); else if (show.length >= 3) return toast('You can show 3 cards. Click one to remove it first.', true); else show = [...show, k]; draw(); });
     $('#saveP').onclick = async () => {
