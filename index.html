@@ -195,6 +195,7 @@ h3{margin:0 0 10px;font-size:16px}
 @media (prefers-reduced-motion:reduce){.card::before,.card::after,.card *,.stile,.crow,.cicon,.pack,.pack::before{animation:none!important}}
 .hint.goldhint{background:linear-gradient(90deg,#ffd36b,#fff1b8);color:#4a2a00;font-weight:900}
 .card .goldtag{background:linear-gradient(90deg,#ffd36b,#fff1b8);color:#4a2a00}
+.card .holotag.sertag{background:#000000b0;color:#fff;border:1px solid #ffffff30}
 .goldtxt{background:linear-gradient(90deg,#ffcf4d,#fff1b8,#e2a000);-webkit-background-clip:text;background-clip:text;color:transparent}
 .showcase.t-golden .rays{filter:sepia(1) saturate(4) hue-rotate(5deg)}
 .feeditem.gfeed .tt{color:#ffd36b}
@@ -678,7 +679,11 @@ body.evth-upcoming1 .pack.event{background:linear-gradient(165deg,#2c0202 0%,#7f
 @media (max-width:600px){.picgrid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:10px;max-height:520px}}.snum{position:absolute;top:-7px;left:-7px;z-index:9;background:#fff;color:#000;border-radius:50%;width:22px;height:22px;font:900 13px/22px system-ui,sans-serif;text-align:center;font-style:normal}
 /* owners strip in the card popup */
 .ostrip{margin:10px 0 6px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
-.ofirst{font-weight:800;color:#ffd36b;margin-bottom:8px;font-size:14px}.ofirst.none{color:var(--muted);font-weight:600}
+.ofirst{font-weight:800;color:#ffd36b;margin-bottom:8px;font-size:14px}
+.ogold{display:flex;gap:10px;align-items:center;padding:8px 10px;margin-bottom:8px;border-radius:10px;background:linear-gradient(90deg,#ffd36b2e,#c98a1b14);border:1px solid #ffd36b80;color:#ffe9a8;font-size:14px;line-height:1.3}
+.ogold span{color:#e8d7a6;font-size:12px}.ogold a{color:#ffd36b;font-weight:800}.ogold.none{background:#ffffff08;border-color:#ffffff1a;color:var(--muted)}
+.ogrp{margin-bottom:8px}.ogh{font-weight:800;font-size:13px;margin-bottom:5px}.ogh span{color:var(--muted);font-weight:600;margin-left:4px}.ogrp.h .ogh{color:#c9a7ff}.ogrp.h .oa{background:linear-gradient(135deg,#b46bff,#38bdf8)}
+.omade{font-size:12px}.ofirst.none{color:var(--muted);font-weight:600}
 .oav{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:6px}
 .oa{position:relative;cursor:pointer;border-radius:50%;padding:2px;background:#ffffff1c;line-height:0}
 .oa.h{background:linear-gradient(135deg,#b46bff,#38bdf8)}.oa.g{background:linear-gradient(135deg,#ffe28a,#c98a1b)}.oa.me{outline:2px solid #fff;outline-offset:1px}
@@ -699,6 +704,14 @@ body.evth-upcoming1 .pack.event{background:linear-gradient(165deg,#2c0202 0%,#7f
 .anntime{height:3px;background:var(--g);margin-top:6px;border-radius:2px;transform-origin:left;animation:anntime 14s linear both}.ann:hover .anntime{animation-play-state:paused}
 @keyframes anntime{to{transform:scaleX(0)}}
 @media (max-width:600px){.ann{right:0;left:0;margin:0 auto;width:190px;bottom:10px}}
+/* quiet golden notice (Common..Epic goldens) */
+.gtick{position:fixed;left:16px;bottom:16px;z-index:139;display:flex;align-items:center;gap:8px;max-width:min(360px,calc(100vw - 32px));padding:6px 8px 6px 6px;border-radius:999px;
+  background:rgba(20,17,10,.95);border:1px solid #ffd36b88;box-shadow:0 4px 16px #000a;font-size:12.5px;line-height:1.25;cursor:pointer;animation:gtin .35s ease both}
+.gtick.out{opacity:0;transform:translateY(8px);transition:.3s}.gtick button{background:none;border:0;color:#aaa;font-size:16px;cursor:pointer;padding:0 4px}
+@keyframes gtin{from{opacity:0;transform:translateY(10px)}}
+@media (max-width:600px){.gtick{bottom:12px;left:8px}}
+/* goldens panel on profiles */
+.gpanel h2 .muted{font-size:14px;font-weight:600}.gpanel .codds{display:none}.gpanel [data-shk]{cursor:pointer}
 /* bigger Mythic / Apex reveal */
 .flip.charge.mega{animation:megacharge 1.7s ease-in both}
 .flip.charge.mega .cback{animation:charge .35s ease-in-out infinite}
@@ -868,8 +881,20 @@ function playerGrid(l, own) {
 const fmtSecs = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 // everyone credited on a level: the main author plus collab creators (no duplicates)
 function creatorsOf(l) { const out = [], seen = new Set(); for (const a of [l.author, ...(l.co_authors || [])]) { const k = ckey(a); if (k && !seen.has(k)) { seen.add(k); out.push(String(a).trim()); } } return out; }
-async function loadLevels() {
+// browser storage, kept separate for the real and test servers
+const LSK = k => 'gacha_' + k + '_' + String(CFG.SUPABASE_URL || '').replace(/^https?:\/\//, '').slice(0, 12);
+const lsSet = (k, v) => { try { localStorage.setItem(LSK(k), JSON.stringify(v)); return true; } catch (e) { return false; } };
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(LSK(k)) || 'null'); } catch (e) { return null; } };
+// the cards list (with its pictures) is only downloaded again when it changed on the server
+async function fetchLevels() {
+  let ver = null; try { ver = await rpc('levels_version'); } catch (e) {}
+  if (ver) { const c = lsGet('lv'); if (c && c.v === ver && Array.isArray(c.d)) return c.d; }
   const lv = await fetchAll(() => sb.from('levels').select('*').order('rank', {ascending: true, nullsFirst: false}));
+  if (ver && !lsSet('lv', {v: ver, d: lv})) { try { localStorage.removeItem(LSK('av')); } catch (e) {} lsSet('lv', {v: ver, d: lv}); }
+  return lv;
+}
+async function loadLevels() {
+  const lv = (await fetchLevels()).slice();
   lv.sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9) || (a.tier === 'player') - (b.tier === 'player') || (a.info?.pos ?? 0) - (b.info?.pos ?? 0) || a.name.localeCompare(b.name));
   S.levels = lv; S.byKey = Object.fromEntries(lv.map(l => [l.key, l])); S._pl = {};
   const { data } = await sb.from('list_packs').select('*').order('sort');
@@ -895,10 +920,15 @@ async function loadLevels() {
 }
 function unvOwner(key) { const r = S.board.find(r => r.owned.some(o => o[0] === key)); return r ? r.username : null; }
 async function loadDrops() { const { data } = await sb.from('unverified_drops').select('*').order('dropped_at', {ascending: false}).range(0, 49); S.drops = data || []; }
-async function loadMyCards() {
-  S.myCards = await fetchAll(() => sb.from('cards').select('id,level_key,holo,locked,golden').eq('owner', S.me.user_id).order('id'));
+let HAS_SERIAL = true;   // copy numbers (falls back quietly if the server doesn't have them yet)
+async function cardsOf(uid) {
+  if (HAS_SERIAL) { try { return await fetchAll(() => sb.from('cards').select('id,level_key,holo,locked,golden,serial').eq('owner', uid).order('id')); } catch (e) { HAS_SERIAL = false; } }
+  return fetchAll(() => sb.from('cards').select('id,level_key,holo,locked,golden').eq('owner', uid).order('id'));
 }
-async function cardsOf(uid) { return fetchAll(() => sb.from('cards').select('id,level_key,holo,locked,golden').eq('owner', uid).order('id')); }
+async function loadMyCards() { S.myCards = await cardsOf(S.me.user_id); }
+// "No. 3", "✦ Holo No. 2", "★ Golden 1 of 1": copies are numbered per version
+const NUMBERED = l => l && !['unverified', 'uplayer'].includes(l.tier);
+const serialTxt = (c, long) => c.golden ? (long ? '★ Golden · 1 of 1' : '★ 1 of 1') : c.serial ? (c.holo ? (long ? '✦ Holo No. ' : '✦ No. ') : 'No. ') + c.serial : '';
 function setState(st) {
   S.me = st;
   S.clock = new Date(st.server_now).getTime() - Date.now();
@@ -1012,7 +1042,27 @@ function scoreInfo(own, claimed = [], cclaimed = []) {
           total: base + holoBonus + setBonus + creatorBonus + holoSetBonus + holoCreatorBonus + playerBonus + psetBonus + psetHoloBonus + goldBonus + uplayerBonus};
 }
 const myInfo = () => scoreInfo(ownership(S.myCards), S.me.claimed_sets || [], S.me.claimed_creators || []);
-async function loadBoard() { [S.board, S.clans] = await Promise.all([rpc('leaderboard'), rpc('clans_list')]); return S.board; }
+// profile pictures: the leaderboard only sends a fingerprint; pictures are downloaded once and remembered
+const AVC = lsGet('av') || {};
+async function fillAvatars(rows) {
+  const need = rows.filter(r => r.av && (!AVC[r.user_id] || AVC[r.user_id].v !== r.av)).map(r => r.user_id);
+  if (need.length) { try { const m = await rpc('avatars', {p_ids: need}); for (const id of need) AVC[id] = {v: rows.find(r => r.user_id === id).av, d: m[id] || ''}; lsSet('av', AVC); } catch (e) {} }
+  for (const r of rows) if ('av' in r) r.avatar = r.av && AVC[r.user_id] ? AVC[r.user_id].d : null;
+}
+// the leaderboard is refreshed at most every 45s (force = right now, e.g. after saving your profile)
+async function loadBoard(force) {
+  if (!force && S.boardAt && Date.now() - S.boardAt < 45000 && S.board.length) return S.board;
+  if (S._boardP) return S._boardP;
+  S._boardP = (async () => { const [b, c] = await Promise.all([rpc('leaderboard'), rpc('clans_list')]); await fillAvatars(b); S.board = b; S.clans = c; S.boardAt = Date.now(); return b; })()
+    .finally(() => { S._boardP = null; });
+  return S._boardP;
+}
+// your own row always uses your current cards, even between leaderboard refreshes
+function syncMyRow() {
+  const r = S.me && S.board.find(r => r.user_id === S.me.user_id); if (!r || !S.myCards) return;
+  r.owned = Object.entries(ownership(S.myCards)).map(([k, x]) => [k, x.holo > 0, x.count, x.golden > 0, x.holo - x.golden]);
+  if (S.me.claimed_sets) r.claimed_sets = S.me.claimed_sets;
+}
 // clan score: members added up, +10% if anyone in the clan has Crazed Darkness III (Rally)
 function clanTotal(mem) { return mem.reduce((s, r) => s + r.info.total, 0); }
 const clanOf = r => r && r.clan_id ? S.clans.find(c => c.id === r.clan_id) : null;
@@ -1022,6 +1072,7 @@ function clanIcon(c, size = 64) {
 }
 const tagHTML = r => { const c = clanOf(r); return c ? `<span class="ctag" ${c.color ? `style="color:${esc(c.color)}"` : ''}>[${esc(c.tag)}]</span> ` : ''; };
 function boardRows() {
+  syncMyRow();
   return S.board.map(r => ({...r, info: scoreInfo(ownFromRows(r.owned), r.claimed_sets, r.claimed_creators || [])})).sort((a, b) => b.info.total - a.info.total);
 }
 
@@ -1115,7 +1166,7 @@ function cardHTML(l, o = {}) {
     <div class="nm${l.name.split(/\s+/).some(w => w.length > 11) ? ' lw' : ''}">${esc(l.name)}</div>
     <div class="meta">${l.tier === 'event' && l.info?.creator ? `By ${esc(l.info.creator)}${l.info.verifier ? `<br>verified by <b>${esc(l.info.verifier)}</b>` : ''}${l.info.note && l.info.note.trim().split(/\s+/).length <= 6 ? `<span class="note">${esc(l.info.note)}</span>` : ''}` : l.tier === 'event' || l.tier === 'eventreward' ? esc(l.info?.desc || '') : l.tier === 'uplayer' ? '<b class="abil">✦ ???</b> · Who is this?' : l.tier === 'player' ? `Beat ${pInfo(l).beaten.length} · Verified ${pInfo(l).verified.length}` : `${l.tier === 'unverified' ? (ABILITIES[l.key] ? `<b class="abil">✦ ${esc(ABILITIES[l.key].name)}</b> · ${esc(ABILITIES[l.key].desc)}` : 'Not verified yet') : `Verified by ${esc(l.verifier || '?')}`}<br>By ${esc(creatorsOf(l).join(', ') || '?')}`}</div>
     <div class="pts">${l.tier === 'event' && l.info?.kind === 'player' ? (o.golden ? '★ boosts +200%' : o.holo ? '★ boosts +100%' : '★ boosts +50%') : l.tier === 'event' ? fmtS(l.points * evMult(l, o)) + ' <span class="st">★</span>' + (o.golden ? ' ★' : o.holo ? ' ✦' : '') : l.tier === 'eventreward' ? fmt(l.points) + (rewardShare(l) ? ' + ' + Math.round(rewardShare(l) * 100) + '% of best' : ' pts') : l.tier === 'uplayer' ? fmt(RULES.uplayerPts) : l.tier === 'player' ? (o.golden ? `★ boosts ×${RULES.playerGoldMult}` : o.holo ? '★ boosts ×2' : '★ boosts levels') : l.tier === 'unverified' ? '= your best card' : fmt(l.points * lvMult(o)) + ' pts' + (o.golden ? ' ★' : o.holo ? ' ✦' : '')}</div>
-    ${o.golden ? '<div class="holotag goldtag">★ GOLDEN</div>' : o.holo && l.tier !== 'unverified' ? '<div class="holotag">✦ HOLO</div>' : ''}
+    ${o.golden ? `<div class="holotag goldtag">★ GOLDEN${NUMBERED(l) ? ' · 1 OF 1' : ''}</div>` : o.holo && l.tier !== 'unverified' ? `<div class="holotag">✦ HOLO${o.serial && NUMBERED(l) ? ' · No. ' + o.serial : ''}</div>` : o.serial && NUMBERED(l) ? `<div class="holotag sertag">No. ${o.serial}</div>` : ''}
   </div>`;
 }
 // A stack of copies: holos on top, up to 5 layers peeking out above, big count past 5
@@ -1128,9 +1179,9 @@ function stackHTML(l, copies, opts = {}) {
   // back-most first (highest on screen), front last
   for (let i = layers - 1; i >= 1; i--) {
     const c = shown[i];
-    h += `<div class="layer" data-li="${i}" style="top:${(layers - 1 - i) * step}px;z-index:${10 - i}">${cardHTML(l, {holo: c.holo, golden: c.golden, id: c.id})}</div>`;
+    h += `<div class="layer" data-li="${i}" style="top:${(layers - 1 - i) * step}px;z-index:${10 - i}">${cardHTML(l, {holo: c.holo, golden: c.golden, id: c.id, serial: c.serial})}</div>`;
   }
-  h += `<div class="front layer-front" data-li="0" style="z-index:10">${cardHTML(l, {holo: shown[0].holo, golden: shown[0].golden, id: shown[0].id})}</div>`;
+  h += `<div class="front layer-front" data-li="0" style="z-index:10">${cardHTML(l, {holo: shown[0].holo, golden: shown[0].golden, id: shown[0].id, serial: shown[0].serial})}</div>`;
   if (opts.trade) {   // invisible hit strips so hovering a back card is easy
     for (let i = layers - 1; i >= 1; i--) h += `<div class="hit" data-li="${i}" style="top:${(layers - 1 - i) * step}px;height:${step}px"></div>`;
     h += `<div class="hit" data-li="0" style="top:${(layers - 1) * step}px;bottom:0"></div>`;
@@ -1237,16 +1288,30 @@ document.addEventListener('click', e => {
   if (d.dataset.shk) showLevel(d.dataset.shk);
   else { const m = d.closest('.modal'); if (m) m.remove(); go('#/player/' + encodeURIComponent(d.dataset.ou)); }
 }, true);
-// everyone who owns a card, as avatars (holo/golden rings, copy counts, first puller)
+// your best copy of a card (golden, then holo, then the lowest number)
+function bestCopy(key) { return S.myCards.filter(c => c.level_key === key).sort((a, b) => !!b.golden - !!a.golden || b.holo - a.holo || (a.serial || 1e9) - (b.serial || 1e9))[0]; }
+// who owns a card, split into Golden / Holo / Normal (counts are per player), first puller, and how many of each were ever pulled
 function ownerStripHTML(key) {
-  const l = S.byKey[key]; if (!l || !S.board.length) return '';
-  const rows = S.board.map(r => { const o = (r.owned || []).find(x => x[0] === key); return o ? {r, n: o[2], holo: o[1], golden: o[3]} : null; }).filter(Boolean)
-    .sort((a, b) => !!b.golden - !!a.golden || !!b.holo - !!a.holo || b.n - a.n);
-  const cur = l.tier === 'event' && S.event && l.info?.event === S.event.id, f = cur ? (S.evFirsts || {})[key] : null, tot = rows.reduce((s, x) => s + x.n, 0), M = 16;
+  const l = S.byKey[key]; if (!l || !S.board.length) return ''; syncMyRow();
+  const rows = S.board.map(r => { const o = (r.owned || []).find(x => x[0] === key); if (!o) return null;
+    const g = o[3] ? 1 : 0, h = o[4] != null ? o[4] : (o[1] && !g ? 1 : 0), n = Math.max(0, o[2] - h - g); return {r, n, h, g}; }).filter(Boolean);
+  const cur = l.tier === 'event' && S.event && l.info?.event === S.event.id, f = cur ? (S.evFirsts || {})[key] : null;
+  const av = (x, cnt) => `<span class="oa ${x.r.user_id === S.me.user_id ? 'me' : ''}" title="${esc(x.r.username)}${cnt > 1 ? ' ×' + cnt : ''}" data-ou="${esc(x.r.username)}">${avatarHTML(x.r, 32)}${cnt > 1 ? `<i>${cnt}</i>` : ''}${f && f.username === x.r.username ? '<em>★</em>' : ''}</span>`;
+  const grp = (cls, title, list, cnt) => { const M = 14, ppl = list.length;
+    return `<div class="ogrp ${cls}"><div class="ogh">${title} <span>${ppl} ${ppl === 1 ? 'player' : 'players'}</span></div><div class="oav">${ppl ? list.sort((a, b) => cnt(b) - cnt(a)).slice(0, M).map(x => av(x, cnt(x))).join('') + (ppl > M ? `<span class="muted">+${ppl - M}</span>` : '') : '<span class="muted" style="font-size:12px">Nobody yet</span>'}</div></div>`; };
+  const gold = rows.find(x => x.g), single = ['unverified', 'uplayer'].includes(l.tier);
   return `<div class="ostrip">
     ${f ? `<div class="ofirst">★ First pulled by <b>${esc(f.username || '?')}</b> · ${new Date(f.at).toLocaleDateString(undefined, {month: 'short', day: 'numeric'})}${f.golden ? ' · golden!' : f.holo ? ' · holo!' : ''}</div>` : cur && S.evFirsts ? '<div class="ofirst none">Nobody has pulled this yet. Be the first!</div>' : ''}
-    <div class="oav">${rows.length ? rows.slice(0, M).map(x => `<span class="oa ${x.golden ? 'g' : x.holo ? 'h' : ''} ${x.r.user_id === S.me.user_id ? 'me' : ''}" title="${esc(x.r.username)} ×${x.n}${x.golden ? ' · ★ golden' : x.holo ? ' · ✦ holo' : ''}" data-ou="${esc(x.r.username)}">${avatarHTML(x.r, 34)}${x.n > 1 ? `<i>${x.n}</i>` : ''}${f && f.username === x.r.username ? '<em>★</em>' : ''}</span>`).join('') + (rows.length > M ? `<span class="muted">+${rows.length - M}</span>` : '') : '<span class="muted">Nobody owns this yet.</span>'}</div>
-    <div class="muted" style="font-size:12px">${rows.length} ${rows.length === 1 ? 'player owns' : 'players own'} this · ${tot} ${tot === 1 ? 'copy' : 'copies'} in the server${rows.some(x => x.golden) ? ' · gold ring = golden' : rows.some(x => x.holo) ? ' · purple ring = holo' : ''}</div></div>`;
+    ${single ? grp('', 'Owner', rows, x => x.n + x.h + x.g) : `${S.me.golden_cards || gold ? `<div class="ogold ${gold ? '' : 'none'}">${gold ? `${avatarHTML(gold.r, 30)}<div>★ <b>The only golden ${esc(l.name)}</b><br><span>owned by <a href="javascript:void 0" data-ou="${esc(gold.r.username)}">${esc(gold.r.username)}</a></span></div>` : `<div>★ The golden ${esc(l.name)} hasn't been found yet</div>`}</div>` : ''}
+    ${grp('h', '✦ Holo', rows.filter(x => x.h), x => x.h)}${grp('n', 'Normal', rows.filter(x => x.n), x => x.n)}
+    <div class="omade muted" data-made="${esc(key)}"></div>`}</div>`;
+}
+// fill in "pulled so far" (all copies ever made, including ones since used up)
+async function fillMade(root) {
+  const d = root.querySelector('[data-made]'); if (!d || !HAS_SERIAL) return;
+  try { const r = await sb.from('card_serials').select('variant,n').eq('level_key', d.dataset.made); if (r.error) return;
+    const m = Object.fromEntries((r.data || []).map(x => [x.variant, x.n]));
+    if (m.normal || m.holo) d.textContent = `Pulled so far: ${m.normal || 0} normal · ${m.holo || 0} holo${m.golden ? ' · the golden' : ''}`; } catch (e) {}
 }
 // Everyone who owns a card, most copies first, with a Trade button
 function ownersHTML(key) {
@@ -1265,7 +1330,7 @@ function showLevel(key) {
     const p = pInfo(l), mine = ownership(S.myCards), all = playerLevels(l), have = all.filter(k => mine[k]).length;
     const chipL = ks => ks.length ? `<div class="plv">${ks.slice().sort((a, b) => S.byKey[a].rank - S.byKey[b].rank).map(k => `<span class="${mine[k] ? 'own' : ''}">#${S.byKey[k].rank} ${esc(S.byKey[k].name)}${mine[k]?.holo ? ' ✦' : ''}</span>`).join('')}</div>` : '<p class="muted">None</p>';
     const hv = !!(own && own.holo), nn = S.myCards.filter(c => c.level_key === key && !c.holo && !c.locked).length;
-    m.innerHTML = `<div class="box">${cardHTML(l, {holo: hv, golden: own && own.golden})}${ownerStripHTML(key)}
+    m.innerHTML = `<div class="box">${cardHTML(l, {holo: hv, golden: own && own.golden, serial: bestCopy(key)?.serial})}${ownerStripHTML(key)}
       <p><b>${esc(l.name)}</b>: ${esc(p.rarity.toUpperCase())} player card${l.info?.retired ? ' <span class="muted">(retired, no longer drops)</span>' : ''}<br>
       <span class="muted">+${fmt(RULES.playerBase)}, plus ${RULES.playerVerify * 100}% of each level they verified and ${RULES.playerBeat * 100}% of each level they beat (levels you own, at holo value). A holo player card doubles it.</span></p>
       <p>You own: <b>${own ? own.count : 0}</b>${own && own.holo ? ` (${own.holo} holo)` : ''}<br>
@@ -1278,8 +1343,8 @@ function showLevel(key) {
         const hn = S.myCards.filter(c => c.level_key === key && c.holo && !c.golden && !c.locked).length, tot = S.myCards.filter(c => c.level_key === key && c.holo && !c.golden).length;
         return `<div style="margin-top:8px"><button class="btn sm ${hn >= 3 ? 'primary' : ''}" id="phd" ${hn >= 3 ? '' : 'disabled'}>✦ Trade 3 holos for 1 holo player pack</button>
           <div class="muted" style="font-size:12px;margin-top:4px">${hn < 3 ? `Needs 3 unlocked holos (you have ${hn})` : tot - 3 > 0 ? `You'll have ${tot - 3} holo left after this` : `⚠ You only have 3, so you won't have this holo anymore`}</div></div>`; })() : ''}
-      ${own ? `<div class="locks" style="margin-top:10px"><div class="label" style="margin-bottom:6px">Your copies · locked ones can't be traded</div>${S.myCards.filter(c => c.level_key === key).sort((a, b) => !!b.golden - !!a.golden || b.holo - a.holo).map((c, i) =>
-        `<button class="btn sm lockb ${c.locked ? 'on' : ''}" data-lock="${c.id}">${c.locked ? '🔒' : '🔓'} Copy ${i + 1}${c.golden ? ' ★' : c.holo ? ' ✦' : ''}</button>`).join('')}</div>` : ''}
+      ${own ? `<div class="locks" style="margin-top:10px"><div class="label" style="margin-bottom:6px">Your copies · locked ones can't be traded</div>${S.myCards.filter(c => c.level_key === key).sort((a, b) => !!b.golden - !!a.golden || b.holo - a.holo || (a.serial || 1e9) - (b.serial || 1e9)).map((c, i) =>
+        `<button class="btn sm lockb ${c.locked ? 'on' : ''}" data-lock="${c.id}">${c.locked ? '🔒' : '🔓'} ${c.serial || c.golden ? serialTxt(c, true) : `Copy ${i + 1}${c.holo ? ' ✦' : ''}`}</button>`).join('')}</div>` : ''}
       ${ownersHTML(key)}
       <button class="btn" style="margin-top:12px" onclick="this.closest('.modal').remove()">Close</button></div>`;
     m.querySelectorAll('[data-tw]').forEach(b => b.onclick = () => { m.remove(); go(tradeBase() + '/new/' + encodeURIComponent(b.dataset.tw)); });
@@ -1308,9 +1373,9 @@ function showLevel(key) {
       catch (e) { toast(e.message, true); }
     });
     m.addEventListener('click', e => { if (e.target === m) m.remove(); });
-    document.body.appendChild(m); return;
+    document.body.appendChild(m); fillMade(m); return;
   }
-  m.innerHTML = `<div class="box">${cardHTML(l, {holo: own && own.holo, golden: own && own.golden})}${ownerStripHTML(key)}
+  m.innerHTML = `<div class="box">${cardHTML(l, {holo: own && own.holo, golden: own && own.golden, serial: bestCopy(key)?.serial})}${ownerStripHTML(key)}
     <p><b>${esc(l.name)}</b>: ${l.tier === 'event' ? `◆ EVENT ${l.info?.kind === 'player' ? 'CREATOR' : 'CARD'} · ${esc((l.info?.rarity || '').toUpperCase())}${l.info?.creator ? ` · #${l.info.order}` : `<br><span class="muted">${esc(l.info?.desc || '')}</span>`}` : l.tier === 'eventreward' ? `◆ EVENT REWARD CARD<br><span class="muted">${esc(l.info?.desc || '')}</span>` : l.tier === 'unverified' ? `UNVERIFIED · only 1 exists${l.info && l.info.placement ? ' · expected ' + esc(l.info.placement) : ''}${l.info && l.info.layout ? `<br><span class="muted">Layout ${esc(l.info.layout)} · Deco ${esc(l.info.deco || '?')} · Verifying ${esc(l.info.verify || '?')}</span>` : ''}${ABILITIES[l.key] ? `<br><b class="abil">✦ ${esc(ABILITIES[l.key].name)}</b> (${esc(ABILITIES[l.key].who)}): ${esc(ABILITIES[l.key].desc)}` : ''}${unvOwner(l.key) ? `<br>Owned by <b>${esc(unvOwner(l.key))}</b>` : '<br><span class="muted">Not found yet</span>'}` : l.rank ? `#${l.rank} on the list, ${l.tier.toUpperCase()}` : 'no longer on the list (vaulted)'}<br>
     ${l.tier === 'event' || l.tier === 'eventreward' ? '' : `<span class="muted">Created by ${esc(creatorsOf(l).join(', ') || '?')} · Verified by ${esc(l.verifier || '?')}</span>`}</p>
     ${key === 'EVENTREWARD_kryptos' && !own ? '<p class="kryhint">goldenfyre-gacha/#/vohhyhv</p>' : ''}
@@ -1320,8 +1385,8 @@ function showLevel(key) {
       const m = own?.golden ? 4 : own?.holo ? 2 : 1; return `+${fmtS(CREATOR_BASE)} ★, plus +50% Stars on ${esc(l.name)}'s levels you own (holo doubles both, golden ×4) · ${own ? 'now' : 'would give'} +${fmtS(evCreatorBoost(l, om, m))} ★ · ${cardOdds(l)}`; })() : l.tier === 'event' ? `Worth ${fmtS(l.points)} ★ Stars, ${fmtS(l.points * evMult(l, {holo: 1}))} ★ as holo${S.me.golden_cards ? `, ${fmtS(l.points * evMult(l, {golden: 1}))} ★ golden` : ''} · ${cardOdds(l)}` : l.tier === 'eventreward' ? (key === 'EVENTREWARD_kryptos' ? `Worth ${fmt(l.points)} pts in the main game` : `Worth ${fmt(l.points)} pts + ${Math.round(rewardShare(l) * 100)}% of your best level card in the main game, and makes event timers 1 min faster`) : `Worth ${fmt(l.points)} pts, or ${fmt(l.points * RULES.holoMult)} as holo`}${S.me.golden_cards && l.rank ? `, ${fmt(l.points * RULES.goldMult)} golden` : ''}</span>
     ${S.me.golden_cards && l.rank ? `<br><span class="muted">${goldOwner(key) ? `★ Golden owned by <b class="goldtxt">${esc(goldOwner(key))}</b>` : '★ Golden not found yet'}</span>` : ''}</p>
     ${l.video_id ? `<p><a href="https://youtu.be/${esc(l.video_id)}" target="_blank" rel="noopener">${l.tier === 'event' ? 'Watch showcase' : 'Watch verification'} ↗</a></p>` : ''}
-    ${own ? `<div class="locks"><div class="label" style="margin-bottom:6px">Your copies · locked ones can't be traded</div>${S.myCards.filter(c => c.level_key === key).sort((a, b) => !!b.golden - !!a.golden || b.holo - a.holo).map((c, i) =>
-      `<button class="btn sm lockb ${c.locked ? 'on' : ''}" data-lock="${c.id}">${c.locked ? '🔒' : '🔓'} Copy ${i + 1}${c.golden ? ' ★' : c.holo ? ' ✦' : ''}</button>`).join('')}</div>` : ''}
+    ${own ? `<div class="locks"><div class="label" style="margin-bottom:6px">Your copies · locked ones can't be traded</div>${S.myCards.filter(c => c.level_key === key).sort((a, b) => !!b.golden - !!a.golden || b.holo - a.holo || (a.serial || 1e9) - (b.serial || 1e9)).map((c, i) =>
+      `<button class="btn sm lockb ${c.locked ? 'on' : ''}" data-lock="${c.id}">${c.locked ? '🔒' : '🔓'} ${c.serial || c.golden ? serialTxt(c, true) : `Copy ${i + 1}${c.holo ? ' ✦' : ''}`}</button>`).join('')}</div>` : ''}
     ${own && S.me.holo_dupe_packs && !['unverified', 'player', 'uplayer', 'eventreward'].includes(l.tier) && (l.tier !== 'event' || l.info?.event === S.event?.id) && S.myCards.filter(c => c.level_key === key && c.holo && !c.golden).length >= 3 ? (() => {
       const hn = S.myCards.filter(c => c.level_key === key && c.holo && !c.golden && !c.locked).length;
       const tot = S.myCards.filter(c => c.level_key === key && c.holo && !c.golden).length;
@@ -1358,7 +1423,7 @@ function showLevel(key) {
     catch (e) { toast(e.message, true); }
   });
   m.addEventListener('click', e => { if (e.target === m) m.remove(); });
-  document.body.appendChild(m);
+  document.body.appendChild(m); fillMade(m);
 }
 document.addEventListener('click', e => {
   const c = e.target.closest('.card[data-key]');
@@ -2079,7 +2144,7 @@ function runPicks(picks) {
 }
 
 // ---------- server-wide announcements: other players' big event pulls ----------
-const ANN = {seen: (() => { try { return new Set(JSON.parse(localStorage.getItem('annSeen') || '[]')); } catch (e) { return new Set(); } })(), q: [], on: false};
+const ANN = {seen: (() => { try { return new Set(JSON.parse(localStorage.getItem('annSeen') || '[]')); } catch (e) { return new Set(); } })(), q: [], on: false, tq: [], ton: false};
 // any Apex · holo/golden Mythic+ · first pull of each Mythic · golden Legendary
 const annWorthy = p => p.rarity === 'apex' || (p.rarity === 'mythic' && (p.holo || p.golden || p.first)) || (p.rarity === 'legendary' && p.golden);
 async function annPoll() {
@@ -2089,10 +2154,28 @@ async function annPoll() {
   for (const p of pu.slice().reverse()) {
     if (S.evFirsts && p.first && !S.evFirsts[p.level_key]) S.evFirsts[p.level_key] = {username: p.username, at: p.pulled_at, holo: p.holo, golden: p.golden};
     if (ANN.seen.has(p.id)) continue; ANN.seen.add(p.id);
-    if (p.username && p.username !== S.me.username && annWorthy(p) && now - new Date(p.pulled_at) < 20 * 60e3 && ANN.q.length < 3) ANN.q.push(p);
+    if (p.username && p.username !== S.me.username && now - new Date(p.pulled_at) < 20 * 60e3) {
+      if (annWorthy(p)) { if (ANN.q.length < 3) ANN.q.push(p); }
+      else if (p.golden && ANN.tq.length < 4) ANN.tq.push(p);   // golden common..epic: small notice instead
+    }
   }
   try { localStorage.setItem('annSeen', JSON.stringify([...ANN.seen].slice(-300))); } catch (e) {}
-  annNext();
+  annNext(); tickNext();
+}
+// small, quiet notice for goldens of Common to Epic cards: a slim pill in the corner, one at a time
+function tickNext() {
+  if (ANN.ton || !ANN.tq.length) return;
+  if (document.querySelector('.overlay,.showcase')) return setTimeout(tickNext, 3000);
+  const p = ANN.tq.shift(), l = S.byKey[p.level_key]; if (!l) return tickNext();
+  ANN.ton = true;
+  const who = S.board.find(r => r.username === p.username) || {username: p.username};
+  const d = document.createElement('div'); d.className = 'gtick';
+  d.innerHTML = `${avatarHTML(who, 24)}<span><b>${esc(p.username)}</b> found the golden <b class="goldtxt">${esc(l.name)}</b> <span class="muted">${esc(p.rarity)}</span></span><button aria-label="Close">×</button>`;
+  const close = () => { if (d.classList.contains('out')) return; d.classList.add('out'); setTimeout(() => { d.remove(); ANN.ton = false; setTimeout(tickNext, 500); }, 300); };
+  d.querySelector('button').onclick = e => { e.stopPropagation(); close(); };
+  d.onclick = () => { close(); showLevel(l.key); };
+  setTimeout(close, 7000);
+  document.body.appendChild(d);
 }
 function annNext() {
   if (ANN.on || !ANN.q.length) return;
@@ -2112,7 +2195,7 @@ function annNext() {
   d.querySelector('.anncard').onclick = () => { close(); showLevel(l.key); };
   document.body.appendChild(d);
 }
-setInterval(annPoll, 40000); setTimeout(annPoll, 6000);
+setInterval(annPoll, 90000); setTimeout(annPoll, 6000);
 // ---------------- timer ----------------
 setInterval(async () => {
   if (!S.me || !S.me.next_pack_at) return;
@@ -2327,7 +2410,7 @@ function clanRow(x, i, f = fmt, unit = 'pts') {
 }
 async function renderClans() {
   app.innerHTML = '<div class="panel">Loading…</div>';
-  const [, mine] = await Promise.all([loadBoard(), rpc('my_clan', {p_token: S.token})]);
+  const [, mine] = await Promise.all([loadBoard(true), rpc('my_clan', {p_token: S.token})]);
   const rows = boardRows();
   const scoreOf = id => rows.find(r => r.user_id === id);
   const act = async (action, clanId, user) => {
@@ -2445,7 +2528,9 @@ async function renderPlayer(name) {
   const cards = await cardsOf(row.user_id);
   const own = ownership(cards);
   const draw = () => {
+    const golds = cards.filter(c => c.golden && S.byKey[c.level_key]).sort((a, b) => TIERS.indexOf(rarOf(S.byKey[b.level_key])) - TIERS.indexOf(rarOf(S.byKey[a.level_key])));
     app.innerHTML = `${profileHead(row)}
+      ${golds.length ? `<div class="panel gpanel"><h2>★ Goldens <span class="muted">${golds.length} · each is the only one</span></h2><div class="hscroll">${golds.map(c => `<div style="flex:0 0 150px" data-shk="${esc(c.level_key)}">${cardHTML(S.byKey[c.level_key], {golden: true})}</div>`).join('')}</div></div>` : ''}
       <div class="panel"><div class="row between"><h2 style="margin:0">Collection</h2>
       ${row.user_id !== S.me.user_id ? `<button class="btn primary sm" id="tw">Trade with ${esc(row.username)}</button>` : `<a href="#/profile">Edit profile</a>`}</div><br>
       ${filterChips(draw, cards)}<div id="cgrid">${collectionGrid(cards)}</div></div>
@@ -2593,7 +2678,7 @@ async function renderProfile() {
     document.querySelectorAll('[data-s]').forEach(d => d.onclick = e => { e.stopPropagation(); const k = d.dataset.s;
       if (show.includes(k)) show = show.filter(x => x !== k); else if (show.length >= 3) return toast('You can show 3 cards. Click one to remove it first.', true); else show = [...show, k]; draw(); });
     $('#saveP').onclick = async () => {
-      try { await rpc('set_profile', {p_token: S.token, p_avatar: avatar, p_banner_key: banner}); await rpc('set_showcase', {p_token: S.token, p_keys: show}); await loadBoard(); updateTopAvatar(); toast('Profile saved'); }
+      try { await rpc('set_profile', {p_token: S.token, p_avatar: avatar, p_banner_key: banner}); await rpc('set_showcase', {p_token: S.token, p_keys: show}); await loadBoard(true); updateTopAvatar(); toast('Profile saved'); }
       catch (er) { toast(er.message, true); }
     };
   };
@@ -2860,7 +2945,7 @@ function renderAdmin() {
   $('#apGo').onclick = () => loadPulls(false);
   loadPulls(false);
   const loadUsers = async () => {
-    await loadBoard();
+    await loadBoard(true);
     $('#users').innerHTML = S.board.map(r => `<div class="row" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px">${avatarHTML(r, 32)}<b>${esc(r.username)}</b><span class="muted">${r.owned.reduce((s, x) => s + x[2], 0)} cards</span><span class="spacer"></span>
       ${r.avatar ? `<button class="btn sm" data-ua="clear_picture" data-un="${esc(r.username)}">Clear picture</button>` : ''}
       <button class="btn sm" data-tl="${esc(r.username)}">Trades</button>
@@ -2963,7 +3048,10 @@ const CHANGELOG = [
     "Card popups now show everyone who owns the card: holo and golden rings, copy counts, and the first puller",
     "Mythic and Apex pulls have a bigger reveal",
     "Event cards are listed first when picking a banner",
-    "Another secret Unverified player is hiding somewhere..."]},
+    "Another secret Unverified player is hiding somewhere...",
+    "Numbered copies: every card has a number (No. 3), counted separately for normal and holo. Goldens are 1 of 1",
+    "Card popups split owners into Golden, Holo and Normal, and show how many of each were pulled",
+    "Goldens get a section on profiles, and a small notice pops up when someone finds a golden Common to Epic event card"]},
   {v: 15, title: 'Update', items: [
     "NEW EVENT: Upcoming Demons. 67 of the hardest unbeaten levels, from The Human Limit down to the list. Starts 16 hours after the update, runs 7 days",
     "New card design: the thumbnail fills the whole card, the outline shows the rarity, and cards tilt and shine when you hover them",
