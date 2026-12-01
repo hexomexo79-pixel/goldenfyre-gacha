@@ -1183,6 +1183,8 @@ function showLevel(key) {
         const hn = S.myCards.filter(c => c.level_key === key && c.holo && !c.golden && !c.locked).length, tot = S.myCards.filter(c => c.level_key === key && c.holo && !c.golden).length;
         return `<div style="margin-top:8px"><button class="btn sm ${hn >= 3 ? 'primary' : ''}" id="phd" ${hn >= 3 ? '' : 'disabled'}>✦ Trade 3 holos for 1 holo player pack</button>
           <div class="muted" style="font-size:12px;margin-top:4px">${hn < 3 ? `Needs 3 unlocked holos (you have ${hn})` : tot - 3 > 0 ? `You'll have ${tot - 3} holo left after this` : `⚠ You only have 3, so you won't have this holo anymore`}</div></div>`; })() : ''}
+      ${own ? `<div class="locks" style="margin-top:10px"><div class="label" style="margin-bottom:6px">Your copies · locked ones can't be traded</div>${S.myCards.filter(c => c.level_key === key).sort((a, b) => !!b.golden - !!a.golden || b.holo - a.holo).map((c, i) =>
+        `<button class="btn sm lockb ${c.locked ? 'on' : ''}" data-lock="${c.id}">${c.locked ? '🔒' : '🔓'} Copy ${i + 1}${c.golden ? ' ★' : c.holo ? ' ✦' : ''}</button>`).join('')}</div>` : ''}
       ${ownersHTML(key)}
       <button class="btn" style="margin-top:12px" onclick="this.closest('.modal').remove()">Close</button></div>`;
     m.querySelectorAll('[data-tw]').forEach(b => b.onclick = () => { m.remove(); go(tradeBase() + '/new/' + encodeURIComponent(b.dataset.tw)); });
@@ -1203,6 +1205,13 @@ function showLevel(key) {
         S.myCards = S.myCards.filter(c => !r.used.includes(c.id)); S.myCards.push({id: r.id, level_key: key, holo: true}); m.remove(); toast('Crafted a holo ' + l.name + '!'); route(); }
       catch (e) { toast(e.message, true); pc.disabled = false; }
     };
+    m.querySelectorAll('[data-lock]').forEach(b => b.onclick = async () => {
+      const c = S.myCards.find(x => x.id === +b.dataset.lock), nv = !c.locked;
+      try { await rpc('set_lock', {p_token: S.token, p_card_id: c.id, p_locked: nv}); c.locked = nv;
+        b.classList.toggle('on', nv); b.innerHTML = b.innerHTML.replace(nv ? '🔓' : '🔒', nv ? '🔒' : '🔓');
+        if ((location.hash || '').startsWith('#/collection')) renderCollection(); }
+      catch (e) { toast(e.message, true); }
+    });
     m.addEventListener('click', e => { if (e.target === m) m.remove(); });
     document.body.appendChild(m); return;
   }
@@ -2052,7 +2061,7 @@ async function holoExtras(scope, after) {
   const m = document.createElement('div'); m.className = 'modal';
   const opts = [...TIERS].reverse();
   m.innerHTML = `<div class="box"><h2 style="margin:0 0 6px">✦ Turn extra holos into packs</h2>
-    <p class="muted" style="font-size:13px;margin:0 0 12px">For every card you have <b>4 or more</b> unlocked holos of, you keep 1 and every 3 extra become a holo ${scope === 'event' ? 'event / creator' : ''} pack. Goldens, locked cards and cards in trades are left alone.</p>
+    <p class="muted" style="font-size:13px;margin:0 0 12px">For every card you have <b>4 or more</b> unlocked holos of, you keep 1 and every 3 extra become a holo ${scope === 'event' ? 'event / creator' : ''} pack. Goldens, locked cards and cards in trades are left alone. If you own the <b>golden</b> of a card, all its holos can go (3 is enough) and the golden is never used.</p>
     <div class="label">Include rarities up to</div><select class="field" id="hxMax" style="width:100%;margin-bottom:12px">${opts.map(t => `<option value="${t}" ${t === 'rare' ? 'selected' : ''}>${t[0].toUpperCase() + t.slice(1)}${t === 'common' ? ' only' : t === 'apex' ? ' (everything)' : ' and below'}</option>`).join('')}</select>
     <div id="hxPrev" class="muted" style="min-height:40px;margin-bottom:12px">Checking…</div>
     <div class="row" style="gap:8px"><button class="btn" onclick="this.closest('.modal').remove()">Cancel</button><button class="btn primary" id="hxGo" style="margin-left:auto" disabled>Do it</button></div></div>`;
