@@ -2594,7 +2594,8 @@ function collectionGrid(cards) {
 }
 // stat cards first and side by side (Unpacker, Recycler, Alchemist), then the rest in their usual order
 const STAT_ORD = ['packs', 'recycle', 'alchemy'];
-const statFirst = (a, b) => (a.tier === 'stat' ? STAT_ORD.indexOf(a.info?.stat) : 9) - (b.tier === 'stat' ? STAT_ORD.indexOf(b.info?.stat) : 9);
+const statFirst = (a, b) => (a.tier === 'stat' ? STAT_ORD.indexOf(a.info?.stat) : 9) - (b.tier === 'stat' ? STAT_ORD.indexOf(b.info?.stat) : 9)
+  || String(a.info?.event || '').localeCompare(String(b.info?.event || '')) || (a.points || 0) - (b.points || 0);   // reward cards grouped by their event, cheapest first
 // sections of cards with a heading and count above each; empty sections are left out
 function secGrid(groups, one) {
   return groups.filter(([, ls]) => ls.length).map(([t, ls]) => `<div class="secrow"><span>${t}</span><b>${ls.length}</b></div><div class="grid" style="row-gap:24px">${ls.map(one).join('')}</div>`).join('');
@@ -3112,8 +3113,13 @@ async function renderNewTrade(name) {
     if (f.s === 'golden') pool = pool.filter(c => c.golden);
     let cp = copiesOf(pool);
     if (f.s === 'dupes') { const all = copiesOf(cards.filter(c => lvOf(c))); cp = Object.fromEntries(Object.entries(cp).filter(([k]) => (all[k] || []).length > 1)); }
-    const ks = sortKeys(cp);
-    return ks.length ? `<div class="grid">${ks.map(k => stackHTML(S.byKey[k], cp[k], {trade: true, step: 30})).join('')}</div>` : '<p class="muted">No cards match.</p>';
+    const ks = sortKeys(cp); if (!ks.length) return '<p class="muted">No cards match.</p>';
+    const one = l => stackHTML(l, cp[l.key], {trade: true, step: 30}), ls = ks.map(k => S.byKey[k]);
+    if (f.r !== 'all' || f.u) return `<div class="grid">${ls.map(one).join('')}</div>`;
+    // every rarity: a row per rarity (rarest first), then Unverified and Special in their own rows
+    const unv = l => ['unverified', 'uplayer'].includes(l.tier), spc = l => ['stat', 'eventreward'].includes(l.tier);
+    return secGrid([...TIERS.map(t => [t[0].toUpperCase() + t.slice(1), ls.filter(l => !unv(l) && !spc(l) && rarOf(l) === t)]),
+      ['Unverified', ls.filter(unv)], ['Special', ls.filter(spc).sort(statFirst)], ['Other', ls.filter(l => !unv(l) && !spc(l) && !TIERS.includes(rarOf(l)))]], one);
   };
   const tray = (sel, otherOwn) => sel.map(c => cardHTML(S.byKey[c.level_key], {holo: c.holo, golden: c.golden, id: c.id, mini: true})).join('');
   const modeChips = (id, f) => {
@@ -3445,9 +3451,12 @@ setInterval(() => { if (S.token && S.me && !document.hidden) { rpc('my_trades', 
 // ---- What's new: add a new entry at the TOP for each update ----
 const CHANGELOG = [
   {v: 17, title: 'Update', items: [
-    "NEW: Stats on the Main page (the Packs tab is now called Main). Unpacking (packs opened), Alchemy (holos crafted) and Recycling (holo packs made from holo dupes) fill up as you play",
-    "Claim titles as they fill: Pro, Master, Grandmaster, Legend. Each one gives bonus packs, and you can show one next to your name (pick it on your Profile)",
-    "Your past packs, crafts and recycling already count"]},
+    "NEW: Stats on the Main page (the Packs tab is now called Main). Unpacking (packs opened), Alchemy (holos crafted) and Recycling (holo packs made from holo dupes) fill up as you play. Your past packs, crafts and recycling already count",
+    "Each stat has 5 ranks: Cadet, Hotshot, Ace, Master and Grandmaster. Claim a rank to get its special stat card, worth 500 up to 25,000 points. Stat cards are always locked, and a new rank replaces your old card",
+    "Trivia: the rank names are borrowed from another game. Know which one? Type its name into the code box on the Main page for a boost to all three stats",
+    "New look: black glass panels over a blurred background that scrolls slowly behind the page",
+    "Collection and trades are split into rows (Special, Levels, Players, Unverified, or by rarity)",
+    "Laggy? Turn on LDM (low detail mode) in Settings on your Profile"]},
   {v: 16, title: 'Update', items: [
     "Showcase: pick up to 3 cards to show on your profile. People can hover them (they tilt) and click to see the card",
     "When someone else pulls something huge in the event (any Apex, a holo or golden Mythic, the first of each Mythic, a golden Legendary), everyone sees it pop up. It's their card, not yours, but you can tilt it and click it",
