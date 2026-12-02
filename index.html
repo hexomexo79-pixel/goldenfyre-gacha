@@ -917,6 +917,9 @@ body.ldm .stile,body.ldm .crow,body.ldm .cicon{animation:none!important;box-shad
 .modal .nex{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
 .newsitem h3>span:first-child{color:var(--nc)}.newsitem .wn b{color:var(--nc)}.newsitem .wn li::marker{color:var(--nc)}
 .newsitem .nmore{color:var(--nc)}
+.setsin{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-4px 0 12px;font-size:13px}
+.setsin .sin{padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-weight:600}
+.setsin .sin b{color:var(--muted);font-weight:700;margin-left:2px}.setsin .sin.done{border-color:#4ade8088}.setsin .sin.done b{color:#4ade80}
 /* glass reacts to the pointer: a small soft light follows the mouse, small things lift a little */
 @media (hover:hover){
   .btn,.chip,.stat,.stile,.setbox,.lbrow,.gitem,.pill,.crow{position:relative}
@@ -1586,6 +1589,17 @@ function ownersHTML(key) {
     ${avatarHTML(x.r, 26)}<b>${tagHTML(x.r)}${esc(x.r.username)}</b><span class="muted">×${x.n}${x.holo ? ' ✦' : ''}</span>${x.n > 1 ? '<span class="sparetag">has spares</span>' : ''}
     <span class="spacer"></span><button class="btn sm" data-tw="${esc(x.r.username)}">Trade</button></div>`).join('')}</div>`;
 }
+// card popup: every set this card is in, with how many of that set you own (✓ when complete)
+function addSetsIn(m, key) {
+  const own = ownership(S.myCards), l = S.byKey[key], out = [];
+  const add = (name, keys) => { const ks = keys.filter(k => S.byKey[k]), have = ks.filter(k => own[k]).length; if (ks.length) out.push([name, have, ks.length]); };
+  (S.packs || []).filter(p => p.level_keys.includes(key)).forEach(p => add(p.name, p.level_keys));
+  if (l?.tier === 'player') (S.psets || []).forEach(ps => { const ks = ps.players.map(n => 'PLAYER_' + ckey(n)); if (ks.includes(key)) add('★ ' + ps.name, ks); });
+  if (l?.tier === 'event') (S.evSets || []).filter(st => st.keys.includes(key)).forEach(st => add('◆ ' + st.name, st.keys));
+  if (!out.length) return;
+  const p = m.querySelector('.box > p'); if (!p) return;
+  p.insertAdjacentHTML('afterend', `<div class="setsin"><span class="muted">In ${out.length === 1 ? 'set' : 'sets'}:</span>${out.map(([n, h, t]) => `<span class="sin ${h === t ? 'done' : ''}">${esc(n)} <b>${h === t ? '✓' : h + '/' + t}</b></span>`).join('')}</div>`);
+}
 function showLevel(key) {
   const l = S.byKey[key]; if (!l) return;
   const own = ownership(S.myCards)[key];
@@ -1637,7 +1651,7 @@ function showLevel(key) {
       catch (e) { toast(e.message, true); }
     });
     m.addEventListener('click', e => { if (e.target === m) m.remove(); });
-    document.body.appendChild(m); fillMade(m); return;
+    addSetsIn(m, key); document.body.appendChild(m); fillMade(m); return;
   }
   m.innerHTML = `<div class="box">${cardHTML(l, {holo: own && own.holo, golden: own && own.golden, serial: bestCopy(key)?.serial})}${ownerStripHTML(key)}
     <p><b>${esc(l.name)}</b>: ${l.tier === 'event' ? `◆ EVENT ${l.info?.kind === 'player' ? 'CREATOR' : 'CARD'} · ${esc((l.info?.rarity || '').toUpperCase())}${l.info?.creator ? ` · #${l.info.order}` : `<br><span class="muted">${esc(l.info?.desc || '')}</span>`}` : l.tier === 'eventreward' ? `◆ EVENT REWARD CARD<br><span class="muted">${esc(l.info?.desc || '')}</span>${rewardShare(l) ? `<br><span class="muted">Worth ${fmt(l.points)} + ${Math.round(rewardShare(l) * 100)}% of your best level card (${fmt(bestCardVal())} pts${(() => { const k = bestCardKey(); return k ? ', ' + esc(S.byKey[k].name) : ''; })()}) = <b>${fmt(Math.round(l.points + rewardShare(l) * bestCardVal()))} pts</b></span>` : ''}` : l.tier === 'stat' ? `✦ SPECIAL · STAT CARD 🔒<br><span class="muted">Always locked. Ranking up replaces it with the next one.</span>` : l.tier === 'unverified' ? `UNVERIFIED · only 1 exists${l.info && l.info.placement ? ' · expected ' + esc(l.info.placement) : ''}${l.info && l.info.layout ? `<br><span class="muted">Layout ${esc(l.info.layout)} · Deco ${esc(l.info.deco || '?')} · Verifying ${esc(l.info.verify || '?')}</span>` : ''}${ABILITIES[l.key] ? `<br><b class="abil">✦ ${esc(ABILITIES[l.key].name)}</b> (${esc(ABILITIES[l.key].who)}): ${esc(ABILITIES[l.key].desc)}` : ''}${unvOwner(l.key) ? `<br>Owned by <b>${esc(unvOwner(l.key))}</b>` : '<br><span class="muted">Not found yet</span>'}` : l.rank ? `#${l.rank} on the list, ${l.tier.toUpperCase()}` : 'no longer on the list (vaulted)'}<br>
@@ -1687,7 +1701,7 @@ function showLevel(key) {
     catch (e) { toast(e.message, true); }
   });
   m.addEventListener('click', e => { if (e.target === m) m.remove(); });
-  document.body.appendChild(m); fillMade(m);
+  addSetsIn(m, key); document.body.appendChild(m); fillMade(m);
 }
 document.addEventListener('click', e => {
   const c = e.target.closest('.card[data-key]');
@@ -3474,7 +3488,9 @@ const CHANGELOG = [   // v = internal id (tells who has seen what); the number s
     "**Stats** on the Main page: Unpacking, Alchemy and Recycling. What you've already done counts",
     "Each stat has 5 ranks, **Cadet to Grandmaster**. Every rank gives a locked **stat card**, worth up to **25,000 pts**",
     "Trivia: the rank names come from another game. **Type its name in the code box** for a boost to all three stats",
-    "**LDM** (low detail mode) in Settings, if the site feels laggy"],
+    "**LDM** (low detail mode) in Settings, if the site feels laggy",
+    "New Upcoming Demons sets: **The Human Limit** and **1.9**",
+    "Tap a card to see **which sets it's in**"],
     ex: () => [nCard('STAT_packs_3'), nCard('STAT_alchemy_4'), nCard('STAT_recycle_5')]},
   {v: 16, name: 'Upcoming Demons', c: '#ff8a4d', items: [
     "**NEW EVENT: Upcoming Demons**, 67 of the hardest unbeaten levels",
