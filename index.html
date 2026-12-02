@@ -907,7 +907,7 @@ body.ldm .stile,body.ldm .crow,body.ldm .cicon{animation:none!important;box-shad
 .secrow{display:flex;align-items:baseline;gap:10px;margin:26px 0 12px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.09);font-weight:800;font-size:15px;letter-spacing:.02em}
 .secrow:first-child{margin-top:4px}.secrow b{font-size:12px;font-weight:700;color:var(--muted)}
 .ttls{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
-.ttlx{display:inline-block;margin-left:6px;font-size:10px;font-weight:900;letter-spacing:.3px;padding:0 6px;border-radius:999px;border:1px solid currentColor;vertical-align:middle;white-space:nowrap;line-height:16px}
+.ttlx{display:inline-block;margin-left:6px;font-size:10px;font-weight:900;letter-spacing:1px;padding:0 5px 0 6px;border-radius:999px;border:1px solid currentColor;vertical-align:middle;white-space:nowrap;line-height:16px}
 .ttlx.s-packs{color:#ff6b6b}.ttlx.s-alchemy{color:#4ade80}.ttlx.s-recycle{color:#60a5fa}
 .newsitem{border-top:1px solid rgba(255,255,255,.08);padding:14px 0 10px}.newsitem:first-of-type{border-top:0;padding-top:4px}
 .newsitem h3{margin:0 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.newsitem .nv{font-size:12px;font-weight:600;color:var(--muted)}
@@ -1797,13 +1797,14 @@ const STAT_SYM = {
   recycle: '<svg viewBox="0 0 48 48"><path fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M29.56 6.88A18.0 18.0 0 0 1 41.96 22.74L45.75 22.48L37.16 28.79L30.18 23.57L33.98 23.30A10.0 10.0 0 0 0 27.09 14.49Z M36.04 37.38A18.0 18.0 0 0 1 16.11 40.18L14.44 43.59L13.28 33.00L21.28 29.57L19.62 32.99A10.0 10.0 0 0 0 30.69 31.43Z M6.39 27.74A18.0 18.0 0 0 1 13.93 9.08L11.81 5.93L21.57 10.21L20.53 18.86L18.41 15.71A10.0 10.0 0 0 0 14.22 26.08Z"/></svg>'};
 function titleTxt(t) { if (!t) return ''; const [k, n] = String(t).split(':'), st = STATS.find(x => x.key === k); return st && TITLE_TIERS[n - 1] ? TITLE_TIERS[n - 1] + ' ' + st.who : ''; }
 // profile: the highest rank in each stat, Unpacker / Alchemist / Recycler (RGB order)
-function allTitles(r) { const cl = (r.user_id === S.me?.user_id ? S.me.stats?.claims : null) || r.stc || {};
-  const h = ['packs', 'alchemy', 'recycle'].filter(k => +cl[k] > 0).map(k => titleHTML(k + ':' + cl[k])).join('');
+function allTitles(r) {
+  const h = ['packs', 'alchemy', 'recycle'].filter(k => rankOf(r, k) > 0).map(k => titleHTML(k + ':' + rankOf(r, k))).join('');
   return h ? `<div class="ttls">${h}</div>` : ''; }
 // leaderboard: just the rank names, coloured by badge in RGB order (Unpacking red, Alchemy green, Recycling blue)
-function lbTitles(r) { const cl = (r.user_id === S.me?.user_id ? S.me.stats?.claims : null) || r.stc || {};
-  return ['packs', 'alchemy', 'recycle'].filter(k => +cl[k] > 0 && TITLE_TIERS[cl[k] - 1])
-    .map(k => `<span class="ttlx s-${k}" title="${esc(titleTxt(k + ':' + cl[k]))}">${TITLE_TIERS[cl[k] - 1]}</span>`).join(''); }
+const rankOf = (r, k) => { const me = r.user_id === S.me?.user_id && S.me.stats; return Math.max(+((me ? me.claims : r.stc) || {})[k] || 0, +((me ? me.got : r.stc) || {})[k] || 0); };
+function lbTitles(r) {
+  return ['packs', 'alchemy', 'recycle'].filter(k => rankOf(r, k) > 0 && TITLE_TIERS[rankOf(r, k) - 1])
+    .map(k => `<span class="ttlx s-${k}" title="${esc(titleTxt(k + ':' + rankOf(r, k)))}">${'★'.repeat(rankOf(r, k))}</span>`).join(''); }
 function titleHTML(t, cls = '') { const x = titleTxt(t); return x ? `<span class="ttl t${String(t).split(':')[1]} ${cls}">${esc(x)}</span>` : ''; }
 function statsPanel(st) {
   const S2 = st.stats || {}, cl = S2.claims || {};
@@ -1871,20 +1872,21 @@ const TIER_COL = ['#9aa0a8', '#dfe5ec', '#ffd36b', '#ff6b6b', 'rainbow'];
 function statCards(st) {
   const S2 = st.stats || {}, cl = S2.claims || {};
   return `<div class="panel"><h2 style="margin:0">Stats</h2>
-    <div class="scards">${STATS.map(x => { const v = S2[x.key] || 0, lv = +cl[x.key] || 0, nx = x.tiers[lv], prev = lv ? x.tiers[lv - 1] : 0;
-      const pct = nx ? Math.max(0, Math.min(100, (v - prev) / (nx - prev) * 100)) : 100, ready = nx && v >= nx;
+    <div class="scards">${STATS.map(x => { const v = S2[x.key] || 0, lv = +cl[x.key] || 0, got = Math.max(lv, +(S2.got || {})[x.key] || 0);
+      // the card for "got" is already yours (and counts); redeeming just celebrates it, jumping from lv straight to got
+      const ready = got > lv, nx = x.tiers[got], prev = got ? x.tiers[got - 1] : 0, pct = nx ? Math.max(0, Math.min(100, (v - prev) / (nx - prev) * 100)) : 100;
       return `<div class="scard sc-${x.key}">
         <div class="schead"><div class="sicon">${STAT_SYM[x.key]}</div><div><div class="sname">${x.name}</div><div class="srank t${lv}">${lv ? TITLE_TIERS[lv - 1] : 'Unranked'}</div></div></div>
-        <div class="schips">${TITLE_TIERS.map((t, i) => `<button class="schip ${i < lv ? 'got' : i === lv && ready ? 'ready' : i === lv ? 'next' : ''}" data-sranks="${x.key}" data-tier="${i + 1}" title="${t} ${x.who}: ${fmt(x.tiers[i])} ${x.what}">
+        <div class="schips">${TITLE_TIERS.map((t, i) => `<button class="schip ${i < lv ? 'got' : i < got ? 'ready' : i === got ? 'next' : ''}" data-sranks="${x.key}" data-tier="${i + 1}" title="${t} ${x.who}: ${fmt(x.tiers[i])} ${x.what}">
           <b>+${STAT_PTS[i] >= 1000 ? STAT_PTS[i] / 1000 + 'k' : STAT_PTS[i]}</b><span>${t}</span></button>`).join('')}</div>
         <div class="sline"><div class="sbar2"><i style="width:${pct}%"></i><span>${fmt(v)}${nx ? ' / ' + fmt(nx) : ''} ${x.what}</span></div>
-          ${nx ? `<button class="srew ${ready ? 'ready' : ''}" ${ready ? `data-sclaim="${x.key}"` : `data-sranks="${x.key}" data-tier="${lv + 1}"`} title="${TITLE_TIERS[lv]} ${x.who} card">${statMini(x.key, lv + 1)}</button>` : `<div class="srew done">${statMini(x.key, lv)}</div>`}</div></div>`; }).join('')}</div></div>`;
+          ${ready ? `<button class="srew ready" data-sclaim="${x.key}" title="Redeem ${TITLE_TIERS[got - 1]} ${x.who}">${statMini(x.key, got)}</button>` : nx ? `<button class="srew" data-sranks="${x.key}" data-tier="${got + 1}" title="${TITLE_TIERS[got]} ${x.who} card">${statMini(x.key, got + 1)}</button>` : `<div class="srew done">${statMini(x.key, lv)}</div>`}</div></div>`; }).join('')}</div></div>`;
 }
 // tiny stat card for reward buttons
 function statMini(key, n) { return `<span class="stmini sc-${key} r${n}">${STAT_SYM[key]}</span>`; }
 function showStatRanks(key, focus) {
   const x = STATS.find(s => s.key === key); if (!x) return;
-  const S2 = S.me.stats || {}, v = S2[key] || 0, lv = +(S2.claims || {})[key] || 0;
+  const S2 = S.me.stats || {}, v = S2[key] || 0, lv = Math.max(+(S2.claims || {})[key] || 0, +(S2.got || {})[key] || 0);
   const holders = n => S.board.filter(r => +(r.stc || {})[key] >= n);
   const m = document.createElement('div'); m.className = 'modal';
   m.innerHTML = `<div class="box sranks sc-${key}"><div class="schead"><div class="sicon">${STAT_ICON[key]}</div><div><div class="sname">${x.name} ranks</div>
@@ -1892,7 +1894,7 @@ function showStatRanks(key, focus) {
     ${TITLE_TIERS.map((t, i) => { const n = i + 1, need = x.tiers[i], hs = holders(n), got = lv >= n, here = lv === i, pc = Math.min(100, v / need * 100);
       return `<div class="rkrow ${got ? 'got' : ''} ${here ? 'here' : ''}"><div class="rkhead"><span class="srank t${n}" style="font-size:20px">${t}</span>
           <span class="muted">${fmt(need)} ${x.what} · card worth +${fmt(STAT_PTS[i])} pts</span><span class="spacer"></span>
-          <b>${got ? '✓ Claimed' : v >= need ? 'Ready to claim!' : here ? `${fmt(need - v)} to go` : `${Math.floor(pc)}%`}</b></div>
+          <b>${got ? '✓ Earned' : v >= need ? 'Earned!' : here ? `${fmt(need - v)} to go` : `${Math.floor(pc)}%`}</b></div>
         ${!got ? `<div class="pbar"><i style="width:${pc}%"></i></div>` : ''}
         <div class="rkwho">${hs.length ? hs.slice(0, 18).map(r => `<span title="${esc(r.username)}" data-ou="${esc(r.username)}" style="cursor:pointer">${avatarHTML(r, 26)}</span>`).join('') + ` <span class="muted" style="font-size:12px">${hs.length} ${hs.length === 1 ? 'player has' : 'players have'} this</span>` : '<span class="muted" style="font-size:12px">Nobody has this yet</span>'}</div></div>`; }).join('')}
     <details class="riddle"><summary>❓ Where do these rank names come from?</summary><div class="muted">Cadet, Hotshot, Ace, Master, Grandmaster are borrowed from a game. Type its name into the code box on the Main page for a boost to all three stats.</div></details>
