@@ -906,6 +906,9 @@ body.ldm .cstack .layer:not(.front){display:none}body.ldm .cstack{padding-top:0!
 body.ldm .stile,body.ldm .crow,body.ldm .cicon{animation:none!important;box-shadow:none!important}
 .secrow{display:flex;align-items:baseline;gap:10px;margin:26px 0 12px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.09);font-weight:800;font-size:15px;letter-spacing:.02em}
 .secrow:first-child{margin-top:4px}.secrow b{font-size:12px;font-weight:700;color:var(--muted)}
+.ttls{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.ttlx{display:inline-block;margin-left:6px;font-size:10px;font-weight:900;letter-spacing:.3px;padding:0 6px;border-radius:999px;border:1px solid currentColor;vertical-align:middle;white-space:nowrap;line-height:16px}
+.ttlx.s-packs{color:#ff6b6b}.ttlx.s-alchemy{color:#4ade80}.ttlx.s-recycle{color:#60a5fa}
 /* glass reacts to the pointer: a small soft light follows the mouse, small things lift a little */
 @media (hover:hover){
   .btn,.chip,.stat,.stile,.setbox,.lbrow,.gitem,.pill,.crow{position:relative}
@@ -1770,6 +1773,14 @@ const STAT_SYM = {
   alchemy: '<svg viewBox="0 0 48 48"><path fill="currentColor" d="M18 4h12v4h-2.5v10.5l10 17.5A4.5 4.5 0 0 1 33.6 43H14.4a4.5 4.5 0 0 1-3.9-7L20.5 18.5V8H18z"/><path fill="#0004" d="M14 33h20l2.6 4.4a2 2 0 0 1-1.7 3H13.1a2 2 0 0 1-1.7-3z"/></svg>',
   recycle: '<svg viewBox="0 0 48 48"><path fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M29.56 6.88A18.0 18.0 0 0 1 41.96 22.74L45.75 22.48L37.16 28.79L30.18 23.57L33.98 23.30A10.0 10.0 0 0 0 27.09 14.49Z M36.04 37.38A18.0 18.0 0 0 1 16.11 40.18L14.44 43.59L13.28 33.00L21.28 29.57L19.62 32.99A10.0 10.0 0 0 0 30.69 31.43Z M6.39 27.74A18.0 18.0 0 0 1 13.93 9.08L11.81 5.93L21.57 10.21L20.53 18.86L18.41 15.71A10.0 10.0 0 0 0 14.22 26.08Z"/></svg>'};
 function titleTxt(t) { if (!t) return ''; const [k, n] = String(t).split(':'), st = STATS.find(x => x.key === k); return st && TITLE_TIERS[n - 1] ? TITLE_TIERS[n - 1] + ' ' + st.who : ''; }
+// profile: the highest rank in each stat, Unpacker / Alchemist / Recycler (RGB order)
+function allTitles(r) { const cl = (r.user_id === S.me?.user_id ? S.me.stats?.claims : null) || r.stc || {};
+  const h = ['packs', 'alchemy', 'recycle'].filter(k => +cl[k] > 0).map(k => titleHTML(k + ':' + cl[k])).join('');
+  return h ? `<div class="ttls">${h}</div>` : ''; }
+// leaderboard: just the rank names, coloured by badge in RGB order (Unpacking red, Alchemy green, Recycling blue)
+function lbTitles(r) { const cl = (r.user_id === S.me?.user_id ? S.me.stats?.claims : null) || r.stc || {};
+  return ['packs', 'alchemy', 'recycle'].filter(k => +cl[k] > 0 && TITLE_TIERS[cl[k] - 1])
+    .map(k => `<span class="ttlx s-${k}" title="${esc(titleTxt(k + ':' + cl[k]))}">${TITLE_TIERS[cl[k] - 1]}</span>`).join(''); }
 function titleHTML(t, cls = '') { const x = titleTxt(t); return x ? `<span class="ttl t${String(t).split(':')[1]} ${cls}">${esc(x)}</span>` : ''; }
 function statsPanel(st) {
   const S2 = st.stats || {}, cl = S2.claims || {};
@@ -2719,7 +2730,7 @@ async function renderBoard(tab = 'players') {
     const b = thumbUrl(r.banner_key);
     return `<div class="lbrow ${r.user_id === S.me.user_id ? 'me' : ''} ${i < 3 ? 'p' + (i + 1) : ''}" data-u="${esc(r.username)}" ${b ? `style="--bn:url('${b}')"` : ''}>
       <div class="lbpos">${i + 1}</div>${avatarHTML(r, 46)}
-      <div class="lbname"><b>${tagHTML(r)}${esc(r.username)}</b>${doneBadge(r)}${titleHTML(r.title)}<div class="muted" style="font-size:12px">${r.info.uniq}/${n} levels · ${r.info.holos} holo · ${r.info.setsDone} sets · ${r.info.creatorsDone} creators</div></div>
+      <div class="lbname"><b>${tagHTML(r)}${esc(r.username)}</b>${doneBadge(r)}${lbTitles(r)}<div class="muted" style="font-size:12px">${r.info.uniq}/${n} levels · ${r.info.holos} holo · ${r.info.setsDone} sets · ${r.info.creatorsDone} creators</div></div>
       <div class="lbscore">${fmt(r.info.total)}<small>pts</small></div></div>`;
   }).join('')}</div>`;
   document.querySelectorAll('.lbrow[data-u]').forEach(tr => tr.onclick = () => go('#/player/' + encodeURIComponent(tr.dataset.u)));
@@ -2852,7 +2863,7 @@ function doneBadge(r) {
 function profileHead(r) {
   const b = thumbUrl(r.banner_key);
   return `<div class="phead" ${b ? `style="--bn:url('${b}')"` : ''}>${avatarHTML(r, 76)}
-    <div><div class="pname">${tagHTML(r)}${esc(r.username)}${doneBadge(r)}</div>${r.title ? `<div>${titleHTML(r.title)}</div>` : ''}<div class="pscore">${fmt(r.info.total)} pts</div></div>${showcaseHTML(r)}</div>`;
+    <div><div class="pname">${tagHTML(r)}${esc(r.username)}${doneBadge(r)}</div>${allTitles(r)}<div class="pscore">${fmt(r.info.total)} pts</div></div>${showcaseHTML(r)}</div>`;
 }
 async function renderPlayer(name) {
   if (!S.board.length) await loadBoard();
@@ -2990,10 +3001,6 @@ async function renderProfile() {
       <div class="row"><label class="btn sm">Upload image<input type="file" id="up" accept="image/*" hidden></label>
       ${avatar ? '<button class="btn sm" id="rmAv">Remove</button>' : ''}</div>
     </div>
-    ${(() => { const cl = S.me.stats?.claims || {}, opts = STATS.flatMap(x => Array.from({length: +cl[x.key] || 0}, (_, i) => x.key + ':' + (i + 1)));
-      return `<div class="panel"><h2>Title</h2>${opts.length ? `<p class="muted" style="margin-top:-4px">Shown next to your name. Earn more on the Main page (Stats).</p>
-        <div class="row" style="gap:8px;flex-wrap:wrap"><button class="chip ${!title ? 'on' : ''}" data-ttl="">None</button>${opts.map(t => `<button class="chip ${title === t ? 'on' : ''}" data-ttl="${t}">${esc(titleTxt(t))}</button>`).join('')}</div>`
-        : '<p class="muted" style="margin:0">No titles yet. Fill up your Stats on the Main page to earn them.</p>'}</div>`; })()}
     <div class="panel"><h2>Showcase <span class="muted" style="font-size:14px;font-weight:600">${show.length}/3</span></h2>
       <p class="muted" style="margin-top:-4px">Pick up to 3 cards to show at the top of your profile. People can hover them (they tilt) and click to see the card.</p>
       <input class="field" id="sfq" type="search" placeholder="Search name or #rank" value="${esc(sq)}" style="width:100%;max-width:340px;margin-bottom:10px">
