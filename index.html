@@ -1780,9 +1780,9 @@ function statsPanel(st) {
         ${ready ? `<button class="btn primary sm redeem" data-sclaim="${x.key}">Claim: ${TITLE_TIERS[lv]} ${x.who}</button>` : ''}</div>`; }).join('')}</div>`;
 }
 function bindStats() {
-  document.querySelectorAll('[data-sranks]').forEach(b => b.onclick = () => showStatRanks(b.dataset.sranks, +b.dataset.tier || 0));
-  document.querySelectorAll('[data-sclaim]').forEach(b => b.onclick = async () => {
-    b.disabled = true;
+  document.querySelectorAll('[data-sranks]').forEach(b => b.onclick = e => { if (e.target.closest('[data-sclaim]')) return; showStatRanks(b.dataset.sranks, +b.dataset.tier || 0); });   // claim buttons inside a tile only claim
+  document.querySelectorAll('[data-sclaim]').forEach(b => b.onclick = async e => {
+    e.stopPropagation(); b.disabled = true;
     try { const r = await rpc('claim_title', {p_token: S.token, p_stat: b.dataset.sclaim}); setState(r.state);
       celebrate(b, ['#dfe5ec', '#7dd3fc', '#ffd36b', '#ff6b6b', '#ff6bd5'][r.level - 1], 0, `${titleTxt(b.dataset.sclaim + ':' + r.level)}!`);
       await loadMyCards(); loadBoard(true).catch(() => {}); setTimeout(() => { renderHome(); showLevel(r.card); }, 1500); }
