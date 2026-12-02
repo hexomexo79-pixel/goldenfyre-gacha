@@ -915,6 +915,8 @@ body.ldm .stile,body.ldm .crow,body.ldm .cicon{animation:none!important;box-shad
 .newsitem .nexw{display:none}.newsitem.open .nexw{display:block}
 .nex{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,150px));gap:12px;margin:10px 0 4px}
 .modal .nex{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+.newsitem h3>span:first-child{color:var(--nc)}.newsitem .wn b{color:var(--nc)}.newsitem .wn li::marker{color:var(--nc)}
+.newsitem .nmore{color:var(--nc)}
 /* glass reacts to the pointer: a small soft light follows the mouse, small things lift a little */
 @media (hover:hover){
   .btn,.chip,.stat,.stile,.setbox,.lbrow,.gitem,.pill,.crow{position:relative}
@@ -3467,72 +3469,59 @@ setInterval(() => { if (S.token && S.me && !document.hidden) { rpc('my_trades', 
 const nCard = (k, o = {}) => S.byKey[k] ? [k, o] : null;
 const nRank = (r, o = {}) => { const l = S.levels.find(x => x.rank === r && TIERS.includes(x.tier)); return l ? [l.key, o] : null; };
 const nName = (n, o = {}) => { const l = S.levels.find(x => x.name === n && x.tier !== 'event'); return l ? [l.key, o] : null; };
-const CHANGELOG = [
-  {v: 17, name: 'Ranks', items: [
+const CHANGELOG = [   // v = internal id (tells who has seen what); the number shown is the update's position, oldest = 1
+  {v: 17, name: 'Ranks', c: '#ff6b8a', items: [
     "**Stats** on the Main page: Unpacking, Alchemy and Recycling. What you've already done counts",
     "Each stat has 5 ranks, **Cadet to Grandmaster**. Every rank gives a locked **stat card**, worth up to **25,000 pts**",
     "Trivia: the rank names come from another game. **Type its name in the code box** for a boost to all three stats",
     "**LDM** (low detail mode) in Settings, if the site feels laggy"],
     ex: () => [nCard('STAT_packs_3'), nCard('STAT_alchemy_4'), nCard('STAT_recycle_5')]},
-  {v: 16, name: 'Showcase', items: [
+  {v: 16, name: 'Upcoming Demons', c: '#ff8a4d', items: [
+    "**NEW EVENT: Upcoming Demons**, 67 of the hardest unbeaten levels",
+    "Rewards are **past top 1s**. #1 at the end gets **The Human Limit**",
+    "Tap an event card to see the level's **progress**",
     "**Showcase**: put 3 cards on your profile",
     "**Numbered copies**: every card has a number (No. 3). Goldens are 1 of 1",
     "Huge event pulls **pop up for everyone**",
-    "Another **secret Unverified player** is hiding somewhere..."],
-    ex: () => [nRank(1, {holo: true, serial: 2}), nRank(6, {serial: 7}), nRank(12, {golden: true, serial: 1})]},
-  {v: 15, name: 'Upcoming Demons', items: [
-    "**NEW EVENT: Upcoming Demons**, 67 of the hardest unbeaten levels",
-    "Tap an event card to see the level's **progress**",
-    "Rewards are **past top 1s**. #1 at the end gets **The Human Limit**",
-    "Another **secret Unverified player** is hiding somewhere..."],
-    ex: () => [nCard('EVENTREWARD_upcoming1_crown'), nCard('EVENTREWARD_upcoming1_grief'), nCard('EVENTREWARD_upcoming1_tidalwave')]},
-  {v: 14, name: 'Kryptos', items: [
-    "All 5 **Kryptos** cards have been found. Thanks to everyone who tried!"],
-    ex: () => [nCard('EVENTREWARD_kryptos')]},
-  {v: 13, name: 'Space Race', items: [
+    "Two **secret Unverified players** are hiding somewhere..."],
+    ex: () => [nCard('EVENTREWARD_upcoming1_crown'), nCard('EVENTREWARD_upcoming1_grief'), nCard('EVENTREWARD_upcoming1_tidalwave'), nRank(1, {holo: true, serial: 2})]},
+  {v: 14, name: 'Kryptos', c: '#2dd4bf', items: [
     "**New Unverified cards**: Space Race, Astremist and Apollo 11",
-    "Trades have an **Unverified filter**"],
-    ex: () => [nCard('PREVIEW_SpaceRace'), nCard('PREVIEW_UntitledWizard'), nCard('PREVIEW_Apollo11')]},
-  {v: 12, name: 'Events', items: [
+    "Trades have an **Unverified filter**",
+    "All 5 **Kryptos** cards have been found. Thanks to everyone who tried!"],
+    ex: () => [nCard('PREVIEW_SpaceRace'), nCard('PREVIEW_UntitledWizard'), nCard('PREVIEW_Apollo11'), nCard('EVENTREWARD_kryptos')]},
+  {v: 12, name: 'Events', c: '#4ade80', items: [
     "**NEW: ◆ Events**, limited-time cards with their own packs, sets, trades and leaderboard",
     "First event: **Non-Demon Week**",
     "Event **reward cards** are yours forever and count in your main score",
     "**Suggest an edit** on any card",
     "**New Unverified card**: Lotus"],
     ex: () => [nCard('EVENTREWARD_nondemon1_easy'), nCard('EVENTREWARD_nondemon1_hard'), nCard('EVENTREWARD_nondemon1_insane'), nCard('PREVIEW_Lotus')]},
-  {v: 11, flag: 'golden_cards', name: 'Goldens', items: [
-    "**NEW: ★ Golden cards**. Only **one** of each exists",
-    "Any pack can have one (about **1 in 120**)"],
-    ex: () => [nRank(2, {golden: true}), nRank(9, {golden: true}), nRank(30, {golden: true})]},
-  {v: 10, flag: 'player_cards', name: 'Players', items: [
+  {v: 11, flag: 'player_cards', name: 'Players & Goldens', c: '#ffd36b', items: [
     "**NEW: ★ Player cards** for everyone on the list. They **boost** the levels they beat or verified",
-    "A **player pack** every 20 min",
-    "**Player sets** and **player milestones**"],
-    ex: () => S.levels.filter(l => l.tier === 'player' && !l.info?.retired).sort((a, b) => TIERS.indexOf(pInfo(a).rarity) - TIERS.indexOf(pInfo(b).rarity)).slice(0, 3).map(l => [l.key, {}])},
-  {v: 9, name: 'News', items: [
+    "A **player pack** every 20 min, plus **player sets** and **milestones**",
+    "**NEW: ★ Golden cards**. Only **one** of each exists, and any pack can have one"],
+    ex: () => [...S.levels.filter(l => l.tier === 'player' && !l.info?.retired).sort((a, b) => TIERS.indexOf(pInfo(a).rarity) - TIERS.indexOf(pInfo(b).rarity)).slice(0, 2).map(l => [l.key, {}]), nRank(2, {golden: true}), nRank(9, {golden: true})]},
+  {v: 9, name: 'News', c: '#60a5fa', items: [
     "**New Unverified cards**: Windows Level and Start This Over",
     "See **who found** each Unverified",
     "New **News** tab with a how-to guide"],
     ex: () => [nCard('PREVIEW_ALTF4'), nCard('PREVIEW_StartThisOver')]},
-  {v: 8, name: 'Holo Packs', items: [
+  {v: 8, name: 'Holo Packs', c: '#c49bff', items: [
     "**NEW: Holo packs**. Trade 3 holos of a level for 1 holo pack",
-    "**Holo milestones**: every 10 holos makes your pack timer faster"],
+    "**Holo milestones**: every 10 holos makes your pack timer faster",
+    "**Search** your collection and trades"],
     ex: () => [nRank(3, {holo: true}), nRank(4, {holo: true}), nRank(5, {holo: true})]},
-  {v: 6, name: 'Search', items: [
-    "**Search** your collection and trades",
-    "**Turn all dupes into holos** button"]},
-  {v: 5, name: 'Unverified', items: [
+  {v: 5, name: 'Unverified', c: '#f472d0', items: [
     "**NEW: Unverified cards**, unreleased top 1s. Only **one** of each exists",
     "**Holo sets**: finish a set in holo for a second reward",
     "**Combine 3 copies into a holo**",
     "Trades show how much they **change your score**"],
     ex: () => [nCard('PREVIEW_Grarrief'), nCard('PREVIEW_Hatred'), nRank(7, {holo: true})]},
-  {v: 4, name: 'Collabs', items: [
-    "Collab levels count for **every creator** on them"]},
-  {v: 3, name: 'Locks', items: [
-    "**Lock cards** so they can't be traded"]},
-  {v: 2, name: 'Clans', items: [
-    "Clans can have up to **8 members**"]}
+  {v: 4, name: 'Clans & Locks', c: '#a5b4fc', items: [
+    "Clans can have up to **8 members**",
+    "**Lock cards** so they can't be traded",
+    "Collab levels count for **every creator** on them"]}
 ];
 const newsTxt = x => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 // the cards an update added, drawn live from the game (shown when you click the update)
@@ -3673,7 +3662,7 @@ function renderNews() {
   const guide = GUIDE.filter(g => !g.flag || S.me?.[g.flag]);
   app.innerHTML = `${S.me?.arg_open ? `<div class="panel" style="display:flex;justify-content:center">${glitchCardHTML()}</div>` : ''}<div class="panel"><h2>How to</h2><div class="guide">${guide.map(g => `<div class="gitem"><b>${esc(g.t)}</b><div class="muted" style="font-size:13px;margin:2px 0 8px">${esc(g.d)}</div><img src="${GUIDE_IMG[g.img]}" alt="" loading="lazy"></div>`).join('')}</div></div>
     <div class="panel"><h2>News</h2>${SHOWN_LOG.map((c, i) => { const ex = newsEx(c);
-      return `<div class="newsitem ${ex ? 'hasex' : ''}" ${ex ? `data-nv="${c.v}"` : ''}><h3><span>${esc(c.name || 'Update')}</span> <span class="nv">Update ${c.v}</span>${i === 0 ? ' <span class="cbadge plus">LATEST</span>' : ''}${ex ? '<span class="nmore">See it ▾</span>' : ''}</h3>
+      return `<div class="newsitem ${ex ? 'hasex' : ''}" style="--nc:${c.c || '#fff'}" ${ex ? `data-nv="${c.v}"` : ''}><h3><span>${esc(c.name || 'Update')}</span> <span class="nv">Update ${SHOWN_LOG.length - i}</span>${i === 0 ? ' <span class="cbadge plus">LATEST</span>' : ''}${ex ? '<span class="nmore">See it ▾</span>' : ''}</h3>
       <ul class="wn">${c.items.map(x => `<li>${newsTxt(x)}</li>`).join('')}</ul>${ex ? `<div class="nexw">${ex}</div>` : ''}</div>`; }).join('')}</div>`;
   document.querySelectorAll('.newsitem.hasex').forEach(n => n.onclick = e => { if (e.target.closest('.nexw')) return; n.classList.toggle('open'); const m = n.querySelector('.nmore'); if (m) m.textContent = n.classList.contains('open') ? 'Hide ▴' : 'See it ▾'; });
   localStorage.setItem('gacha_seen_v', SHOWN_LOG[0].v); newsDot(); glitchTick();
@@ -3998,7 +3987,7 @@ async function whatsNew() {
   if (localStorage.getItem('gacha_disclaimer') !== '1' || seen >= latest) { localStorage.setItem('gacha_seen_v', latest); newsDot(); return; }
   const ups = SHOWN_LOG.filter(c => c.v > seen);
   const m = document.createElement('div'); m.className = 'modal sticky'; m.style.zIndex = 140;   // under the big pull/drop reveals (150)
-  m.innerHTML = `<div class="box"><h2 style="margin:0 0 10px">✦ What's new</h2>${ups.map(c => `<div style="font-weight:800;margin:8px 0 2px">${esc(c.name || 'Update ' + c.v)}</div><ul class="wn">${c.items.map(i => `<li>${newsTxt(i)}</li>`).join('')}</ul>${newsEx(c)}`).join('')}
+  m.innerHTML = `<div class="box"><h2 style="margin:0 0 10px">✦ What's new</h2>${ups.map(c => `<div class="newsitem" style="--nc:${c.c || '#fff'};border:0;padding:0"><div style="font-weight:800;margin:8px 0 2px;color:var(--nc)">${esc(c.name || 'Update ' + c.v)}</div><ul class="wn">${c.items.map(i => `<li>${newsTxt(i)}</li>`).join('')}</ul>${newsEx(c)}</div>`).join('')}
     <button class="btn primary" style="width:100%;margin-top:6px">Nice</button></div>`;
   m.querySelector('button').onclick = () => { localStorage.setItem('gacha_seen_v', latest); m.remove(); newsDot(); };
   document.body.appendChild(m);
