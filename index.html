@@ -926,6 +926,12 @@ body.ldm .stile,body.ldm .crow,body.ldm .cicon{animation:none!important;box-shad
 .ttlx.max.s-alchemy{background:#4ade8055;border-color:#4ade80;box-shadow:0 0 10px #4ade8088}
 .ttlx.max.s-recycle{background:#60a5fa55;border-color:#60a5fa;box-shadow:0 0 10px #60a5fa88}
 .ttls .ttlx.ptl{margin-left:0;font-size:11px;line-height:18px;padding:0 8px;letter-spacing:.3px}
+.card.nd .ndart.face .na{height:100%;background:var(--img)}
+.card.nd .ndart.face .na::after{content:"";position:absolute;left:18%;right:18%;top:9%;height:44%;background:var(--face) center/contain no-repeat;filter:drop-shadow(0 4px 10px #0008)}
+.card.nd .ndart.face .ns{background:linear-gradient(180deg,#0000 0%,#0000 50%,#0009 66%,#000d 82%)}
+.osr{margin-top:8px;max-height:132px;overflow:auto;font-size:12.5px;display:grid;gap:3px}
+.osr>div{display:flex;gap:8px;align-items:baseline}.osr b{cursor:pointer;flex:none}.osr span{color:var(--muted)}
+.osr>div.me b{color:var(--accent2)}
 /* glass reacts to the pointer: a small soft light follows the mouse, small things lift a little */
 @media (hover:hover){
   .btn,.chip,.stat,.stile,.setbox,.lbrow,.gitem,.pill,.crow{position:relative}
@@ -1473,7 +1479,10 @@ function artUrl(l) { if (!l) return ''; if (l.image) return l.image; if (l.video
   if (l.tier === 'player') return PLAYER_ICONS[ckey(l.name)] || CFG.CREATOR_ICONS[ckey(l.name)] || '';
   if (l.tier === 'event' && l.info?.kind === 'player') return pfpOf(l.name) || '';
   return ''; }
-function ndArt(l) { const u = artUrl(l);
+function ndArt(l) {
+  if (l.tier === 'eventreward' && FACES[l.info?.face] && !l.image && !l.video_id)   // difficulty face over a glow in the card's colour
+    return `<div class="ndart face" style="--img:radial-gradient(circle at 50% 42%,${esc(l.info.color || '#2dd4bf')}cc,${esc(l.info.color || '#2dd4bf')}33 48%,#050807 78%);--face:url('${FACES[l.info.face]}')"><i class="na"></i><i class="ns"></i></div><div class="shine"></div>`;
+  const u = artUrl(l);
   let bg = u ? `url('${esc(u)}')` : '';
   if (!u) { const g = NAME_GRADS[ckey(l.name)], hu = hueOf(ckey(l.name)); bg = g ? `linear-gradient(135deg,${g.join(',')})` : `linear-gradient(135deg,hsl(${hu} 70% 42%),hsl(${(hu + 70) % 360} 65% 22%))`; }
   return `<div class="ndart ${u ? '' : 'noart'}" style="--img:${bg}"><i class="na"></i><i class="nm2"></i><i class="ns"></i></div><div class="shine"></div>`; }
@@ -1579,8 +1588,21 @@ function ownerStripHTML(key) {
     ${grp('h', '✦ Holo', rows.filter(x => x.h), x => x.h)}${grp('n', 'Normal', rows.filter(x => x.n), x => x.n)}
     <div class="omade muted" data-made="${esc(key)}"></div>`}</div>`;
 }
+// card popup: under Holo and Normal, each owner with their copy numbers (No. 2, 17, 33)
+async function fillSerials(root) {
+  const st = root.querySelector('.ostrip'), key = root.querySelector('[data-made]')?.dataset.made; if (!st || !key || !HAS_SERIAL) return;
+  try { const r = await sb.from('cards').select('owner,serial,holo,golden').eq('level_key', key).limit(2000); if (r.error) return;
+    const by = {h: {}, n: {}};
+    for (const c of r.data || []) { if (c.golden || c.serial == null) continue; (by[c.holo ? 'h' : 'n'][c.owner] ||= []).push(c.serial); }
+    for (const v of ['h', 'n']) { const g = st.querySelector('.ogrp.' + v), ids = Object.keys(by[v]); if (!g || !ids.length) continue;
+      const name = id => S.board.find(b => b.user_id === id)?.username || '?';
+      ids.sort((a, b) => (b === S.me.user_id) - (a === S.me.user_id) || by[v][b].length - by[v][a].length || name(a).localeCompare(name(b)));
+      g.insertAdjacentHTML('beforeend', `<div class="osr">${ids.map(id => `<div class="${id === S.me.user_id ? 'me' : ''}"><b data-ou="${esc(name(id))}">${esc(name(id))}</b><span>${by[v][id].sort((a, b) => a - b).map(n => 'No. ' + n).join(', ')}</span></div>`).join('')}</div>`); }
+  } catch (e) {}
+}
 // fill in "pulled so far" (all copies ever made, including ones since used up)
 async function fillMade(root) {
+  fillSerials(root);
   const d = root.querySelector('[data-made]'); if (!d || !HAS_SERIAL) return;
   try { const r = await sb.from('card_serials').select('variant,n').eq('level_key', d.dataset.made); if (r.error) return;
     const m = Object.fromEntries((r.data || []).map(x => [x.variant, x.n]));
