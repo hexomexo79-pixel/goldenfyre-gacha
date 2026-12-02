@@ -904,6 +904,8 @@ body.ldm .card.holo{border-width:5px!important;outline:2px solid #d9c7ff;outline
 body.ldm .card.t-unverified{outline:none}
 body.ldm .cstack .layer:not(.front){display:none}body.ldm .cstack{padding-top:0!important}
 body.ldm .stile,body.ldm .crow,body.ldm .cicon{animation:none!important;box-shadow:none!important}
+.secrow{display:flex;align-items:baseline;gap:10px;margin:26px 0 12px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.09);font-weight:800;font-size:15px;letter-spacing:.02em}
+.secrow:first-child{margin-top:4px}.secrow b{font-size:12px;font-weight:700;color:var(--muted)}
 /* glass reacts to the pointer: a small soft light follows the mouse, small things lift a little */
 @media (hover:hover){
   .btn,.chip,.stat,.stile,.setbox,.lbrow,.gitem,.pill,.crow{position:relative}
@@ -2557,7 +2559,7 @@ function collectionGrid(cards) {
   if (f.tier === 'event') {   // event reward cards (count here) and event cards you own (they only count in their event)
     const rw = S.levels.filter(l => l.tier === 'eventreward' && (cp[l.key] || l.key === 'EVENTREWARD_kryptos' || S.levels.some(x => x.tier === 'event' && x.info?.event === l.info?.event && cp[x.key]) || l.info?.event === S.event?.id) && matchQ(l, f.q)).sort((a, b) => a.points - b.points);
     const ev = S.levels.filter(l => l.tier === 'event' && cp[l.key] && matchQ(l, f.q)).sort((a, b) => TIERS.indexOf(a.info?.rarity) - TIERS.indexOf(b.info?.rarity));
-    const stc = S.levels.filter(l => l.tier === 'stat' && cp[l.key] && matchQ(l, f.q));
+    const stc = S.levels.filter(l => l.tier === 'stat' && cp[l.key] && matchQ(l, f.q)).sort(statFirst);
     return (stc.length ? `<div class="label" style="margin:4px 0 8px">Stat cards</div><div class="grid" style="row-gap:24px">${stc.map(l => stackHTML(l, cp[l.key])).join('')}</div>` : '')
       + (rw.length ? `<div class="label" style="margin:18px 0 8px">Reward cards · count in your score</div><div class="grid" style="row-gap:24px">${rw.map(l => cp[l.key] ? stackHTML(l, cp[l.key]) : cardHTML(l, {missing: true})).join('')}</div>` : '')
       + (ev.length ? `<div class="label" style="margin:18px 0 8px">Event cards · only count in their event ${S.event ? '<a href="#/event/collection">(open event collection →)</a>' : ''}</div><div class="grid" style="row-gap:24px">${ev.map(l => stackHTML(l, cp[l.key])).join('')}</div>` : '')
@@ -2582,7 +2584,20 @@ function collectionGrid(cards) {
   // Unverified you don't have: say who found it (or that nobody has yet)
   const miss = l => !['unverified', 'uplayer'].includes(l.tier) ? cardHTML(l, {missing: true})
     : `<div class="unvwrap">${cardHTML(l, {missing: true})}<div class="unvfound ${unvOwner(l.key) ? 'got' : ''}">${unvOwner(l.key) ? 'Found by <b>' + esc(unvOwner(l.key)) + '</b>' : 'Not found yet'}</div></div>`;
-  return lv.length ? `<div class="grid" style="row-gap:24px">${lv.map(l => cp[l.key] ? stackHTML(l, cp[l.key]) : miss(l)).join('')}</div>` : '<p class="muted">Nothing here.</p>';
+  if (!lv.length) return '<p class="muted">Nothing here.</p>';
+  const one = l => cp[l.key] ? stackHTML(l, cp[l.key]) : miss(l);
+  if (f.tier === 'all')   // "All": a row per kind of card, each with its own heading (goldens stay stacked with their card)
+    return secGrid([['Special', lv.filter(l => ['stat', 'eventreward'].includes(l.tier)).sort(statFirst)], ['Levels', lv.filter(l => TIERS.includes(l.tier))],
+      ['Players', lv.filter(l => l.tier === 'player')], ['Unverified', lv.filter(l => ['unverified', 'uplayer'].includes(l.tier))],
+      ['Other', lv.filter(l => !['stat', 'eventreward', 'player', 'unverified', 'uplayer', ...TIERS].includes(l.tier))]], one);
+  return `<div class="grid" style="row-gap:24px">${lv.map(one).join('')}</div>`;
+}
+// stat cards first and side by side (Unpacker, Recycler, Alchemist), then the rest in their usual order
+const STAT_ORD = ['packs', 'recycle', 'alchemy'];
+const statFirst = (a, b) => (a.tier === 'stat' ? STAT_ORD.indexOf(a.info?.stat) : 9) - (b.tier === 'stat' ? STAT_ORD.indexOf(b.info?.stat) : 9);
+// sections of cards with a heading and count above each; empty sections are left out
+function secGrid(groups, one) {
+  return groups.filter(([, ls]) => ls.length).map(([t, ls]) => `<div class="secrow"><span>${t}</span><b>${ls.length}</b></div><div class="grid" style="row-gap:24px">${ls.map(one).join('')}</div>`).join('');
 }
 function filterChips(rerender, cards) {
   const f = S.filter;
@@ -3713,7 +3728,11 @@ function evGrid(list, cp) {
   if (f.show === 'owned') lv = lv.filter(l => cp[l.key]);
   if (f.show === 'missing') lv = lv.filter(l => !cp[l.key]);
   if (f.show === 'dupes') lv = lv.filter(l => cp[l.key] && cp[l.key].length > 1);
-  return lv.length ? `<div class="grid" style="row-gap:24px">${lv.map(l => cp[l.key] ? stackHTML(l, cp[l.key]) : cardHTML(l, {missing: true})).join('')}</div>` : '<p class="muted">Nothing here.</p>';
+  if (!lv.length) return '<p class="muted">Nothing here.</p>';
+  const one = l => cp[l.key] ? stackHTML(l, cp[l.key]) : cardHTML(l, {missing: true});
+  if (f.r === 'all')   // every rarity: a row per rarity, rarest first
+    return secGrid(TIERS.map(t => [t[0].toUpperCase() + t.slice(1), lv.filter(l => l.info?.rarity === t)]).concat([['Other', lv.filter(l => !TIERS.includes(l.info?.rarity))]]), one);
+  return `<div class="grid" style="row-gap:24px">${lv.map(one).join('')}</div>`;
 }
 function evChips(redraw, list, cp) {
   S.evF = S.evF || {q: '', show: 'all', r: 'all', k: 'levels'}; const f = S.evF; if (!f.k || f.k === 'all') f.k = 'levels';
