@@ -920,6 +920,11 @@ body.ldm .stile,body.ldm .crow,body.ldm .cicon{animation:none!important;box-shad
 .setsin{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-4px 0 12px;font-size:13px}
 .setsin .sin{padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-weight:600}
 .setsin .sin b{color:var(--muted);font-weight:700;margin-left:2px}.setsin .sin.done{border-color:#4ade8088}.setsin .sin.done b{color:#4ade80}
+/* Grandmaster (5/5): filled chip, bigger stars, soft glow */
+.ttlx.max{font-size:12px;line-height:18px;padding:0 7px;color:#fff;border-width:1.5px;text-shadow:0 0 6px #fff8}
+.ttlx.max.s-packs{background:#ff6b6b55;border-color:#ff6b6b;box-shadow:0 0 10px #ff6b6b88}
+.ttlx.max.s-alchemy{background:#4ade8055;border-color:#4ade80;box-shadow:0 0 10px #4ade8088}
+.ttlx.max.s-recycle{background:#60a5fa55;border-color:#60a5fa;box-shadow:0 0 10px #60a5fa88}
 /* glass reacts to the pointer: a small soft light follows the mouse, small things lift a little */
 @media (hover:hover){
   .btn,.chip,.stat,.stile,.setbox,.lbrow,.gitem,.pill,.crow{position:relative}
@@ -1804,7 +1809,7 @@ function allTitles(r) {
 const rankOf = (r, k) => { const me = r.user_id === S.me?.user_id && S.me.stats; return Math.max(+((me ? me.claims : r.stc) || {})[k] || 0, +((me ? me.got : r.stc) || {})[k] || 0); };
 function lbTitles(r) {
   return ['packs', 'alchemy', 'recycle'].filter(k => rankOf(r, k) > 0 && TITLE_TIERS[rankOf(r, k) - 1])
-    .map(k => `<span class="ttlx s-${k}" title="${esc(titleTxt(k + ':' + rankOf(r, k)))}">${'★'.repeat(rankOf(r, k))}</span>`).join(''); }
+    .map(k => `<span class="ttlx s-${k}${rankOf(r, k) >= 5 ? ' max' : ''}" title="${esc(titleTxt(k + ':' + rankOf(r, k)))}">${'★'.repeat(rankOf(r, k))}</span>`).join(''); }
 function titleHTML(t, cls = '') { const x = titleTxt(t); return x ? `<span class="ttl t${String(t).split(':')[1]} ${cls}">${esc(x)}</span>` : ''; }
 function statsPanel(st) {
   const S2 = st.stats || {}, cl = S2.claims || {};
