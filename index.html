@@ -193,14 +193,14 @@ h3{margin:0 0 10px;font-size:16px}
 .tpick .card.golden::after,.tray .card.golden::after{opacity:.4!important}
 .tpick .card,.tray .card{box-shadow:none}
 /* performance 3 (collection grids): holo, golden and apex effects only switch on after a card has been on screen
-   for a moment (.fx), and switch off again when it scrolls away. Scrolling past cards only draws plain cards */
+   for a moment (.fxon), and switch off again when it scrolls away. Scrolling past cards only draws plain cards */
 .grid .card::before,.grid .card::after,.grid .card .ctop::after,.picgrid .card::before,.picgrid .card::after{transition:opacity .6s}
-.grid .card.holo:not(.fx)::before,.grid .card.holo:not(.fx)::after,.grid .card.golden:not(.fx)::after,.grid .card.t-apex:not(.fx) .ctop::after,
-.picgrid .card.holo:not(.fx)::before,.picgrid .card.holo:not(.fx)::after,.picgrid .card.golden:not(.fx)::after{opacity:0!important;mix-blend-mode:normal!important;animation:none!important}
-.grid .card.golden:not(.fx),.grid .card.holo:not(.fx),.picgrid .card.golden:not(.fx),.picgrid .card.holo:not(.fx){box-shadow:none!important}
+.grid .card.holo:not(.fxon)::before,.grid .card.holo:not(.fxon)::after,.grid .card.golden:not(.fxon)::after,.grid .card.t-apex:not(.fxon) .ctop::after,
+.picgrid .card.holo:not(.fxon)::before,.picgrid .card.holo:not(.fxon)::after,.picgrid .card.golden:not(.fxon)::after{opacity:0!important;mix-blend-mode:normal!important;animation:none!important}
+.grid .card.golden:not(.fxon),.grid .card.holo:not(.fxon),.picgrid .card.golden:not(.fxon),.picgrid .card.holo:not(.fxon){box-shadow:none!important}
 /* grids: holo colour is a plain see-through rainbow instead of a colour blend (much cheaper); popups and pack opening keep the full effect */
 .grid .card.holo::after,.picgrid .card.holo::after{mix-blend-mode:normal!important;opacity:.2;animation:none!important;filter:none}
-.grid .card.holo.fx::after,.picgrid .card.holo.fx::after{opacity:.2!important}
+.grid .card.holo.fxon::after,.picgrid .card.holo.fxon::after{opacity:.2!important}
 .gmore{grid-column:1/-1;height:1px}
 /* performance: cards off screen don't animate, mini cards never animate, and phones get still holo/golden colours */
 .card.idle,.card.idle::before,.card.idle::after,.card.idle *,.card.idle .ctop::after{animation-play-state:paused!important}
@@ -4104,15 +4104,15 @@ disclaimer();
   const seen = new WeakSet(), scan = root => root.querySelectorAll && root.querySelectorAll('.card.holo,.card.golden,.card.t-apex,.card.t-unverified').forEach(c => { if (!seen.has(c)) { seen.add(c); c.classList.add('idle'); io.observe(c); } });
   new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches?.('.card')) scan(n.parentNode); else scan(n); } }).observe(document.body, {childList: true, subtree: true});
   scan(document.body);
-  // grid cards get their effects (.fx) after being on screen for 0.8s, and lose them when they leave.
+  // grid cards get their effects (.fxon) after being on screen for 0.8s, and lose them when they leave.
   // While you're scrolling, every card drops its effects; they come back 0.4s after you stop
   const tm = new Map(), vis = new Set(); let scrolling = 0;
-  const arm = (c, ms) => { if (!tm.has(c)) tm.set(c, setTimeout(() => { tm.delete(c); if (!scrolling) c.classList.add('fx'); }, ms)); };
+  const arm = (c, ms) => { if (!tm.has(c)) tm.set(c, setTimeout(() => { tm.delete(c); if (!scrolling) c.classList.add('fxon'); }, ms)); };
   const fxo = new IntersectionObserver(es => { for (const e of es) { const c = e.target;
     if (e.isIntersecting) { vis.add(c); if (!scrolling) arm(c, 800); }
-    else { vis.delete(c); clearTimeout(tm.get(c)); tm.delete(c); c.classList.remove('fx'); } } }, {threshold: 0.3});
+    else { vis.delete(c); clearTimeout(tm.get(c)); tm.delete(c); c.classList.remove('fxon'); } } }, {threshold: 0.3});
   addEventListener('scroll', () => {
-    if (!scrolling) { for (const c of vis) { clearTimeout(tm.get(c)); tm.delete(c); c.classList.remove('fx'); } }
+    if (!scrolling) { for (const c of vis) { clearTimeout(tm.get(c)); tm.delete(c); c.classList.remove('fxon'); } }
     clearTimeout(scrolling); scrolling = setTimeout(() => { scrolling = 0; for (const c of vis) if (c.isConnected) arm(c, 400); else vis.delete(c); }, 150);
   }, {passive: true});
   const fseen = new WeakSet(), fscan = root => root.querySelectorAll && root.querySelectorAll('.grid .card.holo,.grid .card.golden,.grid .card.t-apex,.picgrid .card.holo,.picgrid .card.golden').forEach(c => { if (!fseen.has(c)) { fseen.add(c); fxo.observe(c); } });
