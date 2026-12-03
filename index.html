@@ -192,6 +192,16 @@ h3{margin:0 0 10px;font-size:16px}
 .tpick .card.holo::after,.tray .card.holo::after{mix-blend-mode:normal;opacity:.2}
 .tpick .card.golden::after,.tray .card.golden::after{opacity:.4!important}
 .tpick .card,.tray .card{box-shadow:none}
+/* performance 3 (collection grids): holo, golden and apex effects only switch on after a card has been on screen
+   for a moment (.fx), and switch off again when it scrolls away. Scrolling past cards only draws plain cards */
+.grid .card::before,.grid .card::after,.grid .card .ctop::after,.picgrid .card::before,.picgrid .card::after{transition:opacity .6s}
+.grid .card.holo:not(.fx)::before,.grid .card.holo:not(.fx)::after,.grid .card.golden:not(.fx)::after,.grid .card.t-apex:not(.fx) .ctop::after,
+.picgrid .card.holo:not(.fx)::before,.picgrid .card.holo:not(.fx)::after,.picgrid .card.golden:not(.fx)::after{opacity:0!important;mix-blend-mode:normal!important;animation:none!important}
+.grid .card.golden:not(.fx),.grid .card.holo:not(.fx),.picgrid .card.golden:not(.fx),.picgrid .card.holo:not(.fx){box-shadow:none!important}
+/* grids: holo colour is a plain see-through rainbow instead of a colour blend (much cheaper); popups and pack opening keep the full effect */
+.grid .card.holo::after,.picgrid .card.holo::after{mix-blend-mode:normal!important;opacity:.2;animation:none!important;filter:none}
+.grid .card.holo.fx::after,.picgrid .card.holo.fx::after{opacity:.2!important}
+.gmore{grid-column:1/-1;height:1px}
 /* performance: cards off screen don't animate, mini cards never animate, and phones get still holo/golden colours */
 .card.idle,.card.idle::before,.card.idle::after,.card.idle *,.card.idle .ctop::after{animation-play-state:paused!important}
 .card.mini::before,.card.mini::after,.card.mini .nm,.card.mini .ctop::after{animation:none!important}
@@ -2663,16 +2673,30 @@ function collectionGrid(cards) {
     return secGrid([['Special', lv.filter(l => ['stat', 'eventreward'].includes(l.tier)).sort(statFirst)], ['Levels', lv.filter(l => TIERS.includes(l.tier))],
       ['Players', lv.filter(l => l.tier === 'player')], ['Unverified', lv.filter(l => ['unverified', 'uplayer'].includes(l.tier))],
       ['Other', lv.filter(l => !['stat', 'eventreward', 'player', 'unverified', 'uplayer', ...TIERS].includes(l.tier))]], one);
-  return `<div class="grid" style="row-gap:24px">${lv.map(one).join('')}</div>`;
+  return gridOf(lv, one);
 }
 // stat cards first and side by side (Unpacker, Recycler, Alchemist), then the rest in their usual order
 const STAT_ORD = ['packs', 'recycle', 'alchemy'];
 const statFirst = (a, b) => (a.tier === 'stat' ? STAT_ORD.indexOf(a.info?.stat) : 9) - (b.tier === 'stat' ? STAT_ORD.indexOf(b.info?.stat) : 9)
   || String(a.info?.event || '').localeCompare(String(b.info?.event || '')) || (a.points || 0) - (b.points || 0);   // reward cards grouped by their event, cheapest first
 // sections of cards with a heading and count above each; empty sections are left out
-function secGrid(groups, one) {
-  return groups.filter(([, ls]) => ls.length).map(([t, ls]) => `<div class="secrow"><span>${t}</span><b>${ls.length}</b></div><div class="grid" style="row-gap:24px">${ls.map(one).join('')}</div>`).join('');
+function secGrid(groups, one, chunk = true) {
+  return groups.filter(([, ls]) => ls.length).map(([t, ls]) => `<div class="secrow"><span>${t}</span><b>${ls.length}</b></div>${chunk ? gridOf(ls, one) : `<div class="grid" style="row-gap:24px">${ls.map(one).join('')}</div>`}`).join('');
 }
+// big grids are built in chunks: the first 36 cards right away, the rest added as you scroll close to them
+const GQ = new Map(); let gqId = 0;
+function gridOf(ls, one) {
+  if (ls.length <= 48) return `<div class="grid" style="row-gap:24px">${ls.map(one).join('')}</div>`;
+  if (GQ.size > 40) GQ.clear();
+  const id = ++gqId; GQ.set(id, {rest: ls.slice(36), one});
+  return `<div class="grid" style="row-gap:24px">${ls.slice(0, 36).map(one).join('')}<i class="gmore" data-gq="${id}"></i></div>`;
+}
+const gmoreIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => { for (const e of es) { if (!e.isIntersecting) continue;
+  const s = e.target, q = GQ.get(+s.dataset.gq); gmoreIO.unobserve(s);
+  if (!q) { s.remove(); continue; }
+  s.insertAdjacentHTML('beforebegin', q.rest.splice(0, 36).map(q.one).join(''));
+  if (q.rest.length) { const p = s.parentNode; s.remove(); p.appendChild(s); gmoreIO.observe(s); } else { GQ.delete(+s.dataset.gq); s.remove(); } } }, {rootMargin: '1200px 0px'}) : null;
+function watchGmore(root) { root.querySelectorAll && root.querySelectorAll('.gmore').forEach(s => { if (gmoreIO) gmoreIO.observe(s); else { const q = GQ.get(+s.dataset.gq); if (q) s.insertAdjacentHTML('beforebegin', q.rest.map(q.one).join('')); s.remove(); } }); }
 function filterChips(rerender, cards) {
   const f = S.filter;
   setTimeout(() => { const q = $('#cq'); if (q) q.oninput = () => { S.filter.q = q.value; $('#cgrid').innerHTML = collectionGrid(cards); }; });
@@ -3192,7 +3216,7 @@ async function renderNewTrade(name) {
     // every rarity: a row per rarity (rarest first), then Unverified and Special in their own rows
     const unv = l => ['unverified', 'uplayer'].includes(l.tier), spc = l => ['stat', 'eventreward'].includes(l.tier);
     return secGrid([...TIERS.map(t => [t[0].toUpperCase() + t.slice(1), ls.filter(l => !unv(l) && !spc(l) && rarOf(l) === t)]),
-      ['Unverified', ls.filter(unv)], ['Special', ls.filter(spc).sort(statFirst)], ['Other', ls.filter(l => !unv(l) && !spc(l) && !TIERS.includes(rarOf(l)))]], one);
+      ['Unverified', ls.filter(unv)], ['Special', ls.filter(spc).sort(statFirst)], ['Other', ls.filter(l => !unv(l) && !spc(l) && !TIERS.includes(rarOf(l)))]], one, false);
   };
   const tray = (sel, otherOwn) => sel.map(c => cardHTML(S.byKey[c.level_key], {holo: c.holo, golden: c.golden, id: c.id, mini: true})).join('');
   const modeChips = (id, f) => {
@@ -3787,7 +3811,7 @@ function evGrid(list, cp) {
   const one = l => cp[l.key] ? stackHTML(l, cp[l.key]) : cardHTML(l, {missing: true});
   if (f.r === 'all')   // every rarity: a row per rarity, rarest first
     return secGrid(TIERS.map(t => [t[0].toUpperCase() + t.slice(1), lv.filter(l => l.info?.rarity === t)]).concat([['Other', lv.filter(l => !TIERS.includes(l.info?.rarity))]]), one);
-  return `<div class="grid" style="row-gap:24px">${lv.map(one).join('')}</div>`;
+  return gridOf(lv, one);
 }
 function evChips(redraw, list, cp) {
   S.evF = S.evF || {q: '', show: 'all', r: 'all', k: 'levels'}; const f = S.evF; if (!f.k || f.k === 'all') f.k = 'levels';
@@ -4080,6 +4104,20 @@ disclaimer();
   const seen = new WeakSet(), scan = root => root.querySelectorAll && root.querySelectorAll('.card.holo,.card.golden,.card.t-apex,.card.t-unverified').forEach(c => { if (!seen.has(c)) { seen.add(c); c.classList.add('idle'); io.observe(c); } });
   new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches?.('.card')) scan(n.parentNode); else scan(n); } }).observe(document.body, {childList: true, subtree: true});
   scan(document.body);
+  // grid cards get their effects (.fx) after being on screen for 0.8s, and lose them when they leave.
+  // While you're scrolling, every card drops its effects; they come back 0.4s after you stop
+  const tm = new Map(), vis = new Set(); let scrolling = 0;
+  const arm = (c, ms) => { if (!tm.has(c)) tm.set(c, setTimeout(() => { tm.delete(c); if (!scrolling) c.classList.add('fx'); }, ms)); };
+  const fxo = new IntersectionObserver(es => { for (const e of es) { const c = e.target;
+    if (e.isIntersecting) { vis.add(c); if (!scrolling) arm(c, 800); }
+    else { vis.delete(c); clearTimeout(tm.get(c)); tm.delete(c); c.classList.remove('fx'); } } }, {threshold: 0.3});
+  addEventListener('scroll', () => {
+    if (!scrolling) { for (const c of vis) { clearTimeout(tm.get(c)); tm.delete(c); c.classList.remove('fx'); } }
+    clearTimeout(scrolling); scrolling = setTimeout(() => { scrolling = 0; for (const c of vis) if (c.isConnected) arm(c, 400); else vis.delete(c); }, 150);
+  }, {passive: true});
+  const fseen = new WeakSet(), fscan = root => root.querySelectorAll && root.querySelectorAll('.grid .card.holo,.grid .card.golden,.grid .card.t-apex,.picgrid .card.holo,.picgrid .card.golden').forEach(c => { if (!fseen.has(c)) { fseen.add(c); fxo.observe(c); } });
+  new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { fscan(n.parentNode || n); watchGmore(n.parentNode || n); } }).observe(document.body, {childList: true, subtree: true});
+  fscan(document.body);
 })();
 boot();
 </script>
