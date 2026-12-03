@@ -208,7 +208,7 @@ h3{margin:0 0 10px;font-size:16px}
 @media (hover:none),(max-width:760px){
   .card.holo::after,.card.golden::after{animation:none!important;filter:none;mix-blend-mode:normal;opacity:.22}
   .card.golden::after{opacity:.4!important}
-  .grid>*{content-visibility:auto;contain-intrinsic-size:auto 280px}
+  /* (content-visibility removed: it made cards jump as they scrolled in) */
   .card.t-apex .ctop::after,.card.t-unverified .nm{animation:none!important}
   .top{backdrop-filter:none;background:rgba(8,8,10,.97)}
   body.evmode #app{background-attachment:scroll}
@@ -899,7 +899,7 @@ body.ldm .btn:hover,body.ldm .chip:hover,body.ldm .stat:hover,body.ldm .stile:ho
 /* ---- collection performance (normal mode) ----
    grids hold 100-200 cards: skip drawing off-screen ones, freeze frame/name animations until hovered,
    drop the blurred reflection and the shine layer unless the card is hovered */
-.grid>*{content-visibility:auto;contain-intrinsic-size:auto 300px}
+/* .grid>* content-visibility removed: unknown card heights made rows jump while scrolling */
 .grid .card,.grid .card .nm,.grid .card::before,.grid .card::after{animation-play-state:paused!important}
 .grid .card:hover,.grid .card:hover .nm,.grid .card:hover::before,.grid .card:hover::after{animation-play-state:running!important}
 .grid .card.nd .ndart .nm2{filter:none;opacity:.3}
@@ -947,7 +947,7 @@ body.ldm .stile,body.ldm .crow,body.ldm .cicon{animation:none!important;box-shad
 .osr{margin-top:8px;max-height:132px;overflow:auto;font-size:12.5px;display:grid;gap:3px}
 .osr>div{display:flex;gap:8px;align-items:baseline}.osr b{cursor:pointer;flex:none}.osr span{color:var(--muted)}
 .osr>div.me b{color:var(--accent2)}
-.picgrid>div{content-visibility:auto;contain-intrinsic-size:auto 230px}
+
 /* glass reacts to the pointer: a small soft light follows the mouse, small things lift a little */
 @media (hover:hover){
   .btn,.chip,.stat,.stile,.setbox,.lbrow,.gitem,.pill,.crow{position:relative}
