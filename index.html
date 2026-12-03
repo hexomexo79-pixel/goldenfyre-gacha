@@ -2683,10 +2683,10 @@ const statFirst = (a, b) => (a.tier === 'stat' ? STAT_ORD.indexOf(a.info?.stat) 
 function secGrid(groups, one, chunk = true) {
   return groups.filter(([, ls]) => ls.length).map(([t, ls]) => `<div class="secrow"><span>${t}</span><b>${ls.length}</b></div>${chunk ? gridOf(ls, one) : `<div class="grid" style="row-gap:24px">${ls.map(one).join('')}</div>`}`).join('');
 }
-// big grids are built in chunks: the first 36 cards right away, the rest added as you scroll close to them
+// grids are built all at once (the chunked loading below is switched off)
 const GQ = new Map(); let gqId = 0;
 function gridOf(ls, one) {
-  if (ls.length <= 48) return `<div class="grid" style="row-gap:24px">${ls.map(one).join('')}</div>`;
+  return `<div class="grid" style="row-gap:24px">${ls.map(one).join('')}</div>`;   // chunked loading turned off (everything at once)
   if (GQ.size > 40) GQ.clear();
   const id = ++gqId; GQ.set(id, {rest: ls.slice(36), one});
   return `<div class="grid" style="row-gap:24px">${ls.slice(0, 36).map(one).join('')}<i class="gmore" data-gq="${id}"></i></div>`;
