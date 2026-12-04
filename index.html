@@ -1967,8 +1967,8 @@ function insignia(n, cls = '') { return n ? `<svg class="ins ${cls}" viewBox="0 
 const STATS = [
   {key: 'packs', name: 'Unpacking', who: 'Unpacker', what: 'packs opened', base: 200, step: 50},
   {key: 'alchemy', name: 'Alchemy', who: 'Alchemist', what: 'holos crafted', base: 40, step: 10},
-  {key: 'recycle', name: 'Recycling', who: 'Recycler', what: 'holo packs recycled', base: 20, step: 5}];
-STATS.forEach(x => x.tiers = Array.from({length: RANK_MAX}, (_, i) => x.base + x.step * i));   // rank n needs tiers[n - 1]
+  {key: 'recycle', name: 'Recycling', who: 'Recycler', what: 'holo packs recycled', base: 25, step: 6.25}];   // 25 ... 250, rounded
+STATS.forEach(x => x.tiers = Array.from({length: RANK_MAX}, (_, i) => Math.round(x.base + x.step * i)));   // rank n needs tiers[n - 1]
 // stat card value: Cadet 500, Hotshot 1.5k, Ace 3.5k, Master 10k, Grandmaster 25k, steps in between; each Grandmaster numeral adds 1k
 const BRACKET_PTS = [500, 1500, 3500, 10000, 25000], GM_STEP_PTS = 1000;
 function statPts(n) { const p = rankParts(n); if (!p) return 0; return p.b === 4 ? BRACKET_PTS[4] + GM_STEP_PTS * p.s : Math.round(BRACKET_PTS[p.b] + (BRACKET_PTS[p.b + 1] - BRACKET_PTS[p.b]) * p.s / 4); }
@@ -2062,7 +2062,7 @@ function statCards(st) {
   return `<div class="panel"><h2 style="margin:0">Badges</h2>
     <div class="scards">${STATS.map(x => { const v = S2[x.key] || 0, lv = +cl[x.key] || 0, got = Math.max(lv, +(S2.got || {})[x.key] || 0), p = rankParts(got);
       // the card for "got" is already yours (and counts); redeeming just celebrates it, jumping from lv straight to got
-      const ready = got > lv, nx = x.tiers[got], prev = got ? x.tiers[got - 1] : 0, pct = nx ? Math.max(0, Math.min(100, (v - prev) / (nx - prev) * 100)) : 100;
+      const ready = got > lv, nx = x.tiers[got], prev = got ? x.tiers[got - 1] : 0, span = nx ? nx - prev : 10, blocks = span <= 10 ? span : 10, pct = nx ? Math.max(0, Math.min(100, (v - prev) / (nx - prev) * 100)) : 100;
       const seg = b => { const from = b === 4 ? 17 : b * 4 + 1, to = b === 4 ? RANK_MAX : from + 3, cls = n => n <= lv ? 'got' : n <= got ? 'ready' : n === got + 1 ? 'next' : '';
         return `<button class="sseg ${got >= from ? 'on' : ''} ${p && p.b === b ? 'here' : ''}" data-sranks="${x.key}" data-tier="${from}" title="${RANK_NAMES[b]} ${x.who}: ${fmt(x.tiers[from - 1])}+ ${x.what}">
           <span class="ssn">${b === 4 ? 'Grand&shy;master' : RANK_NAMES[b]}</span>
@@ -2072,7 +2072,7 @@ function statCards(st) {
         <div class="schead"><div class="sins ${insCls(got)}" data-sranks="${x.key}" data-tier="${got || 1}">${got ? insignia(got) : '<span class="snone">?</span>'}</div>
           <div><div class="sname">${x.name}</div><div class="srank t${p ? p.b + 1 : 0}">${got ? rankName(got) : 'Unranked'}</div><div class="swho">${got ? x.who + ' · card worth ' + fmt(statPts(got)) + ' pts' : 'First rank at ' + fmt(x.tiers[0]) + ' ' + x.what}</div></div></div>
         <div class="strack">${[0, 1, 2, 3, 4].map(seg).join('')}</div>
-        <div class="sline"><div class="sbarw"><div class="sbar2 seg" style="--n:${x.key === 'recycle' ? 5 : 10}" title="Each block = ${fmt(x.step / (x.key === 'recycle' ? 5 : 10))} ${x.what}"><i style="width:${pct}%"></i><span>${fmt(v)}${nx ? ' / ' + fmt(nx) : ''} ${x.what}</span></div>
+        <div class="sline"><div class="sbarw"><div class="sbar2 seg" style="--n:${blocks}" title="Each block = ${fmt(Math.round((nx ? nx - prev : x.step) / blocks * 10) / 10)} ${x.what}"><i style="width:${pct}%"></i><span>${fmt(v)}${nx ? ' / ' + fmt(nx) : ''} ${x.what}</span></div>
           ${nx ? `<div class="sruler">${[0, 1, 2, 3, 4, 5].map(i => { const t = prev + (nx - prev) * i / 5; return `<b class="${v >= t ? 'on' : ''}" style="left:${i * 20}%">${fmt(Math.round(t))}</b>`; }).join('')}</div>` : ''}</div>
           ${ready ? `<button class="srew ready" data-sclaim="${x.key}" title="Redeem ${rankName(got)} ${x.who}">${statMini(x.key, got)}</button>` : nx ? `<button class="srew" data-sranks="${x.key}" data-tier="${got + 1}" title="Next: ${rankName(got + 1)} ${x.who}">${statMini(x.key, got + 1)}</button>` : `<div class="srew done">${statMini(x.key, got)}</div>`}</div></div>`; }).join('')}</div></div>`;
 }
@@ -2084,7 +2084,7 @@ function showStatRanks(key, focus) {
   const holders = (a, b) => S.board.filter(r => { const n = +(r.stc || {})[key] || 0; return n >= a && n <= b; });
   const m = document.createElement('div'); m.className = 'modal';
   m.innerHTML = `<div class="box sranks sc-${key}"><div class="schead"><div class="sins ${insCls(lv)}">${lv ? insignia(lv) : '<span class="snone">?</span>'}</div><div><div class="sname">${x.name} ranks</div>
-      <div class="muted" style="font-size:13px">You: <b style="color:var(--text)">${fmt(v)}</b> ${x.what} · ${lv ? `<b>${rankName(lv)} ${x.who}</b>` : 'no rank yet'}<br>A new rank every ${x.step} ${x.what}</div></div></div>
+      <div class="muted" style="font-size:13px">You: <b style="color:var(--text)">${fmt(v)}</b> ${x.what} · ${lv ? `<b>${rankName(lv)} ${x.who}</b>` : 'no rank yet'}<br>A new rank ${Number.isInteger(x.step) ? 'every ' + x.step : 'about every ' + Math.round(x.step)} ${x.what}</div></div></div>
     ${RANK_NAMES.map((t, b) => { const from = b === 4 ? 17 : b * 4 + 1, to = b === 4 ? RANK_MAX : from + 3, hs = holders(from, to);
       return `<div class="rkrow ${lv >= from ? 'got' : ''} ${lv >= from && lv <= to ? 'here' : ''}" data-b="${b}"><div class="rkhead"><span class="srank t${b + 1}" style="font-size:20px">${t}</span>
           <span class="muted">${fmt(x.tiers[from - 1])}${b === 4 ? ' → ' + fmt(x.tiers[to - 1]) : '–' + fmt(x.tiers[to - 1])} ${x.what}</span></div>
