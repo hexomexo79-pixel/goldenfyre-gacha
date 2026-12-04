@@ -1309,6 +1309,8 @@ function ownership(cards) {
 function ownFromRows(rows) { const o = {}; for (const [k, h, n, g] of rows) o[k] = {count: n, holo: h ? 1 : 0, golden: g ? 1 : 0}; return o; }
 // level multiplier: golden 8x, holo 3x; player boost multiplier: golden 4x, holo 2x
 const lvMult = o => o?.golden ? RULES.goldMult : o?.holo ? RULES.holoMult : 1;
+// a card from an event that's over (old event levels, creators and rewards); left out of golden lists
+const oldEvent = l => ['event', 'eventreward'].includes(l?.tier) && l.info?.event !== S.event?.id;
 const pMult = o => o?.golden ? RULES.playerGoldMult : o?.holo ? RULES.playerHoloMult : 1;
 // who owns the golden of a level (from the leaderboard data)
 function goldOwner(key) { const r = S.board.find(r => r.owned.some(o => o[0] === key && o[3])); return r ? r.username : null; }
@@ -2038,7 +2040,7 @@ function homeGoals(st, info, listed) {
     ${rows.length ? `<div class="grows">${rows.join('')}</div>` : ''}
   </div>
   ${st.stats ? statCards(st) : ''}
-  ${(() => { const gold = S.myCards.filter(c => c.golden && S.byKey[c.level_key]).length, hp = pl.filter(l => o[l.key]?.holo).length;
+  ${(() => { const gold = S.myCards.filter(c => c.golden && S.byKey[c.level_key] && !oldEvent(S.byKey[c.level_key])).length, hp = pl.filter(l => o[l.key]?.holo).length;
     const t = (v, n, lab) => `<div class="stat"><b>${v}${n != null ? `<small>/${n}</small>` : ''}</b><span class="muted">${lab}</span></div>`;
     return `<div class="panel"><div class="stats mstats">
       ${t(info.uniq, listed.length, 'Levels')}${t(info.holos, listed.length, '✦ Holo levels')}
@@ -3177,7 +3179,7 @@ async function renderPlayer(name) {
   const cards = await cardsOf(row.user_id);
   const own = ownership(cards);
   const draw = () => {
-    const golds = cards.filter(c => c.golden && S.byKey[c.level_key]).sort((a, b) => TIERS.indexOf(rarOf(S.byKey[b.level_key])) - TIERS.indexOf(rarOf(S.byKey[a.level_key])));
+    const golds = cards.filter(c => c.golden && S.byKey[c.level_key] && !oldEvent(S.byKey[c.level_key])).sort((a, b) => TIERS.indexOf(rarOf(S.byKey[b.level_key])) - TIERS.indexOf(rarOf(S.byKey[a.level_key])));
     app.innerHTML = `${profileHead(row)}
       ${golds.length ? `<div class="panel gpanel"><h2>★ Goldens <span class="muted">${golds.length} · each is the only one</span></h2><div class="hscroll">${golds.map(c => `<div style="flex:0 0 150px" data-shk="${esc(c.level_key)}">${cardHTML(S.byKey[c.level_key], {golden: true})}</div>`).join('')}</div></div>` : ''}
       <div class="panel"><div class="row between"><h2 style="margin:0">Collection</h2>
@@ -3810,6 +3812,14 @@ const nCard = (k, o = {}) => S.byKey[k] ? [k, o] : null;
 const nRank = (r, o = {}) => { const l = S.levels.find(x => x.rank === r && TIERS.includes(x.tier)); return l ? [l.key, o] : null; };
 const nName = (n, o = {}) => { const l = S.levels.find(x => x.name === n && x.tier !== 'event'); return l ? [l.key, o] : null; };
 const CHANGELOG = [   // v = internal id (tells who has seen what); the number shown is the update's position, oldest = 1
+  {v: 18, name: 'Badges & Balance', c: '#ff5a5a', items: [
+    "**Badge revamp**: every badge rank now has steps **I to IV**, and Grandmaster goes all the way to **XXI**",
+    "New **rank symbols**, also shown next to names on the **leaderboard**",
+    "Badge bars now show **exactly** how close your next rank is. Recycling ranks go up to **250**",
+    "**Golden rebalance**: player cards no longer boost golden levels past their **holo** value",
+    "Player cards: **+30%** for levels they verified, **+10%** for levels they beat, **+250** base",
+    "**Relinquish cards** (Settings): give cards back to the game. **Goldens** and **unverified** go back into packs for someone else to find"],
+    ex: () => [nCard('STAT_packs_9'), nCard('STAT_alchemy_17'), nCard('STAT_recycle_30')]},
   {v: 17, name: 'Ranks', c: '#ff6b8a', items: [
     "**Stats** on the Main page: Unpacking, Alchemy and Recycling. What you've already done counts",
     "Each stat has ranks from **Cadet to Grandmaster**. Every rank gives a locked **stat card**, worth up to **25,000 pts**",
