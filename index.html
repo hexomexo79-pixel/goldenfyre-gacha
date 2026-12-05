@@ -1018,6 +1018,10 @@ svg.ins{display:block;overflow:visible}
 .rktile.got{border-color:var(--sb);background:color-mix(in srgb,var(--sc) 12%,#0000)}.rktile.got svg{color:var(--ic);filter:drop-shadow(0 0 5px color-mix(in srgb,var(--ic) 60%,transparent))}.rktile.got b,.rktile.got span{color:#fff}
 .rktile.next{border-color:#ffffff66}.rktile.next svg{color:#ffffff70}
 .rktile.focus{outline:2px solid #fff;outline-offset:1px}
+.rkav{display:flex;align-items:center;justify-content:center;margin-top:4px;min-height:18px}
+.rkav>span{margin-left:-6px;cursor:pointer;border-radius:50%;box-shadow:0 0 0 2px #0b0b0d;display:inline-flex}.rkav>span:first-child{margin-left:0}
+.rkav em{font-style:normal;font-size:10px;font-weight:800;color:#fff;margin-left:3px}
+.rktiles.gm .rkav>span .avatar{width:15px!important;height:15px!important;font-size:7px!important}
 /* badge cards: a stitched patch with the insignia, the stat's symbol as a watermark, frame colour by rank */
 .card.statc{background:repeating-linear-gradient(-45deg,#ffffff0c 0 8px,#0000 8px 20px),radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--sc) 55%,#000),color-mix(in srgb,var(--sc) 18%,#050303) 75%)}
 .card.statc.b0{--rk:#dfe5ec}.card.statc.b1{--rk:#7dd3fc}.card.statc.b2{--rk:#ffd36b}.card.statc.b3{--rk:#ff6b6b}
@@ -2092,7 +2096,7 @@ function showStatRanks(key, focus) {
           <span class="muted">${fmt(x.tiers[from - 1])}${b === 4 ? ' → ' + fmt(x.tiers[to - 1]) : '–' + fmt(x.tiers[to - 1])} ${x.what}</span></div>
         <div class="rktiles ${b === 4 ? 'gm' : ''}">${Array.from({length: to - from + 1}, (_, i) => { const n = from + i, need = x.tiers[n - 1];
           return `<div class="rktile ${n <= lv ? 'got' : n === lv + 1 ? 'next' : ''} ${insCls(n)}" data-n="${n}" title="${rankName(n)} ${x.who}: ${fmt(need)} ${x.what} · card worth ${fmt(statPts(n))} pts">
-            ${insignia(n)}<b>${rankParts(n).sub}</b><span>${fmt(need)}</span></div>`; }).join('')}</div>
+            ${insignia(n)}<b>${rankParts(n).sub}</b><span>${fmt(need)}</span>${(() => { const hn = holders(n, n); return hn.length ? `<div class="rkav" title="${esc(hn.map(r => r.username).join(', '))}">${hn.slice(0, 3).map(r => `<span data-ou="${esc(r.username)}">${avatarHTML(r, 18)}</span>`).join('')}${hn.length > 3 ? `<em>+${hn.length - 3}</em>` : ''}</div>` : ''; })()}</div>`; }).join('')}</div>
         <div class="rkwho">${hs.length ? hs.slice(0, 18).map(r => `<span title="${esc(r.username)} · ${esc(rankName(+(r.stc || {})[key]))}" data-ou="${esc(r.username)}" style="cursor:pointer">${avatarHTML(r, 26)}</span>`).join('') + ` <span class="muted" style="font-size:12px">${hs.length} ${hs.length === 1 ? 'player is' : 'players are'} ${t}</span>` : '<span class="muted" style="font-size:12px">Nobody is here yet</span>'}</div></div>`; }).join('')}
     <details class="riddle"><summary>❓ Where do these rank names come from?</summary><div class="muted">Cadet, Hotshot, Ace, Master, Grandmaster are borrowed from a game. Type its name into the code box on the Main page for a boost to all three stats.</div></details>
     <button class="btn" style="margin-top:12px" onclick="this.closest('.modal').remove()">Close</button></div>`;
