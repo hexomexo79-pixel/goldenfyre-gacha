@@ -2200,7 +2200,7 @@ function renderHome() {
   const nearCreators = S.holoView ? orderCreators(info.creators.filter(x => !x.holoDone)).slice(0, 3)
     : info.creators.filter(x => !x.done).sort((a, b) => b.nextGain - a.nextGain).slice(0, 3);
   app.innerHTML = `
-  ${dropBanner()}
+  ${dropBanner()}${evNotice()}
   ${S.event ? `<div class="banner" style="border-color:#ff3cac;background:linear-gradient(90deg,#ff3cac22,#2b86c522)"><b>◆ ${esc(S.event.name)} is live!</b>&nbsp;<span class="muted">${S.event.packs} event pack${S.event.packs === 1 ? '' : 's'} ready</span><span class="spacer"></span><button class="btn primary sm" onclick="go('#/event')">Go to event</button></div>` : ''}
   ${st.pending_picks ? `<div class="banner"><b>You have ${st.pending_picks} opened pack${st.pending_picks > 1 ? 's' : ''} waiting for you to pick a card.</b><span class="spacer"></span><button class="btn primary sm" id="resume">Pick now</button></div>` : ''}
   <div class="panel"><div class="packs ${st.player_cards ? 'two' : ''}">
@@ -2277,6 +2277,13 @@ function renderHome() {
       toast(`+${r.packs} ${r.kind === 'normal' ? '' : r.kind + ' '}pack${r.packs > 1 ? 's' : ''}!`); renderHome(); }
     catch (e) { toast(e.message, true); }
   };
+}
+// a note from the admins about the running event (events.notice), shown on Main and Event until dismissed
+function evNotice() {
+  const n = S.event?.notice; if (!n) return '';
+  let seen = ''; try { seen = localStorage.getItem('gacha_evnotice') || ''; } catch (e) {}
+  if (seen === S.event.id + ':' + n) return '';
+  return `<div class="banner" id="evNoticeB" style="border-color:#2dd4bf88;background:linear-gradient(90deg,#2dd4bf22,#3b82f622)"><b>◆ Event update:</b>&nbsp;<span>${esc(n)}</span><span class="spacer"></span><button class="btn sm" onclick="try{localStorage.setItem('gacha_evnotice','${esc(S.event.id)}:'+S.event.notice)}catch(e){};this.closest('.banner').remove()">Got it</button></div>`;
 }
 function dropBanner() {
   const d = (S.drops || [])[0]; if (!d || Date.now() + S.clock - new Date(d.dropped_at) > 86400000) return '';
@@ -2661,6 +2668,8 @@ function runPicks(picks) {
   document.addEventListener('keydown', onKey);
   const showPick = async () => {
     const pk = picks[idx];
+    // a card key that doesn't exist (e.g. a mistyped admin queue) shows as a plain placeholder instead of breaking the pack
+    pk.options.forEach(o => { if (!S.byKey[o.level_key]) S.byKey[o.level_key] = {key: o.level_key, name: 'Missing card (' + o.level_key + ')', tier: 'common', points: 0, info: {}, co_authors: []}; });
     const lv = o => S.byKey[o.level_key];
     const left = picks.length - idx - 1;
     const evPack = /event/.test(pk.kind || ''), instant = !evPack && localStorage.getItem('gacha_instant') === '1';   // event packs always do the full reveal
@@ -4035,6 +4044,7 @@ async function loadEvent(force) {
     sb.from('events').select('id,name,description,starts_at').gt('starts_at', new Date().toISOString()).order('starts_at').limit(1).then(r => (r.data || [])[0] || null, () => null),
     evId ? rpc('event_firsts', {p_event: evId}).catch(() => null) : null]);
   S.event = st; S.nextEvent = nx; evAt = Date.now();
+  if (S.event) { try { const r = await sb.from('events').select('notice').eq('id', S.event.id).limit(1); S.event.notice = (r.data || [])[0]?.notice || ''; } catch (e) {} }
   if (S.event && S.evSetsFor !== S.event.id) { try { const r = await sb.from('event_sets').select('*').eq('event_id', S.event.id).order('sort'); S.evSets = r.data || []; S.evSetsFor = S.event.id; } catch (e) { S.evSets = []; } }
   if (S.event) { if (fi && evId === S.event.id) S.evFirsts = fi; else { try { S.evFirsts = await rpc('event_firsts', {p_event: S.event.id}); } catch (e) { S.evFirsts = S.evFirsts || {}; } } }
   document.body.className = document.body.className.replace(/\bevth-\S+/g, '').trim(); if (S.event || S.nextEvent) document.body.classList.add('evth-' + (S.event || S.nextEvent).id);
@@ -4248,7 +4258,7 @@ async function renderEvent(page = 'packs') {
   const stackN = Math.min(Math.max(e.packs, 1), 5); let stack = '';
   for (let i = 0; i < stackN; i++) { const off = i - (stackN - 1); stack += packHTML('event', e.packs ? '' : 'empty', `transform:translate(${off * 7}px,${off * -3}px) rotate(${off * 2.5}deg);opacity:${1 + off * 0.12}`); }
   const mi = evInfo(myOwnedRows(), S.event.set_awards || []);
-  app.innerHTML = `${dropBanner()}
+  app.innerHTML = `${dropBanner()}${evNotice()}
   ${S.nextEvent ? `<div class="banner" style="border-color:#ef444488"><b>◆ Event swapping in <span id="evSwap">${untilTxt(S.nextEvent.starts_at)}</span>:</b>&nbsp;${esc(S.nextEvent.name)} starts when this one ends.</div>` : ''}
   ${S.me.pending_picks ? `<div class="banner"><b>You have ${S.me.pending_picks} opened pack${S.me.pending_picks > 1 ? 's' : ''} waiting for you to pick a card.</b><span class="spacer"></span><button class="btn primary sm" id="evResume">Pick now</button></div>` : ''}
   <div class="panel"><div class="row between"><div><h2 style="margin:0">◆ ${esc(e.name)}</h2><div class="muted" style="font-size:13px">${esc(e.description || '')}</div></div>
