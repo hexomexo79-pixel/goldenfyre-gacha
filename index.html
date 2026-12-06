@@ -2679,6 +2679,7 @@ function runPicks(picks) {
   const showPick = async () => {
     const pk = picks[idx];
     // a card key that doesn't exist (e.g. a mistyped admin queue) shows as a plain placeholder instead of breaking the pack
+    if (pk.options.some(o => !S.byKey[o.level_key])) { try { await loadLevels(); } catch (e) {} }   // new cards were added since the page loaded
     pk.options.forEach(o => { if (!S.byKey[o.level_key]) S.byKey[o.level_key] = {key: o.level_key, name: 'Missing card (' + o.level_key + ')', tier: 'common', points: 0, info: {}, co_authors: []}; });
     const lv = o => S.byKey[o.level_key];
     const left = picks.length - idx - 1;
