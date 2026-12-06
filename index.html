@@ -2682,17 +2682,20 @@ function runPicks(picks) {
     pk.options.forEach(o => { if (!S.byKey[o.level_key]) S.byKey[o.level_key] = {key: o.level_key, name: 'Missing card (' + o.level_key + ')', tier: 'common', points: 0, info: {}, co_authors: []}; });
     const lv = o => S.byKey[o.level_key];
     const left = picks.length - idx - 1;
-    const evPack = /event/.test(pk.kind || ''), instant = !evPack && localStorage.getItem('gacha_instant') === '1';   // event packs always do the full reveal
+    const evPack = /event/.test(pk.kind || ''), instKey = evPack ? 'gacha_instant_ev' : 'gacha_instant', instOn = localStorage.getItem(instKey) === '1';   // event packs have their own setting
+    // instant reveal skips the flips only for plain packs: anything Epic or better, holo, golden or unverified still gets the full reveal
+    const special = pk.options.some(o => o.golden || o.holo || o.unverified || o.uplayer || evUnv(lv(o)) || ['apex', 'mythic', 'legendary', 'epic'].includes(rarOf(lv(o))));
+    const instant = instOn && !special;
     ov.innerHTML = `<div class="inner">
       <div class="muted">${pk.kind === 'holo' ? '✦ Holo pack' : pk.kind === 'player' ? '★ Player pack' : pk.kind === 'holo_player' ? '✦ ★ Holo player pack' : pk.kind === 'event' ? '◆ ' + esc(S.event?.name || 'Event') + ' pack' : pk.kind === 'holo_event' ? '✦ ◆ Holo ' + esc(S.event?.name || 'event') + ' pack' : pk.kind === 'creator_event' ? '★ ◆ Creator pack' : pk.kind === 'holo_creator_event' ? '✦ ★ ◆ Holo creator pack' : ''}${picks.length > 1 ? ` · Pack ${idx + 1} of ${picks.length}` : '&nbsp;'}</div>
       <h1 id="pTitle">${instant ? 'Pick 1 to keep' : 'Revealing…'}</h1>
       <div class="pickrow" style="--n:${pk.options.length}">${pk.options.map((o, i) => `<div class="opt ${instant ? '' : 'deal'}" data-i="${i}" style="animation-delay:${i * 130}ms">
         <div class="flip t-${o.uplayer || o.unverified ? 'apex' : o.golden ? 'golden' : rarOf(lv(o))}"><div class="flip-in"><div class="fr">${cardHTML(lv(o), {holo: o.holo, golden: o.golden})}</div><div class="cback"><img src="${LOGO}" alt=""></div></div></div>
         <div class="hints">${o.uplayer || o.unverified ? `<div class="hint goldhint" style="background:#fff;color:#000">${o.uplayer ? '???' : 'UNVERIFIED'} · only 1 exists · pick it to keep it</div>` : ''}${o.golden ? `<div class="hint goldhint">★ GOLDEN · only 1 exists · pick it to keep it</div>` : ''}${pickHints(o.level_key, o.holo)}</div></div>`).join('')}</div>
-      ${evPack ? '' : `<label class="itoggle"><input type="checkbox" id="inst" ${instant ? 'checked' : ''}> Instant reveal</label>`}
+      <label class="itoggle"><input type="checkbox" id="inst" ${instOn ? 'checked' : ''}> Instant reveal${evPack ? ' (event packs)' : ''}</label>
     </div>
     <div class="actions" id="pAct"><button class="btn light" id="revAll">Reveal all <span class="kbd">Space</span></button><button class="btn" id="later">Later</button></div>`;
-    if (ov.querySelector('#inst')) ov.querySelector('#inst').onchange = e => localStorage.setItem('gacha_instant', e.target.checked ? '1' : '0');
+    if (ov.querySelector('#inst')) ov.querySelector('#inst').onchange = e => localStorage.setItem(instKey, e.target.checked ? '1' : '0');
     const opts = [...ov.querySelectorAll('.opt')];
     let skip = false, ready = false, chosen = null;
     const flip = o => { const f = o.querySelector('.flip'); f.classList.remove('charge'); f.classList.add('open'); o.classList.add('revealed'); };
@@ -3325,7 +3328,8 @@ async function renderProfile() {
     app.innerHTML = `${profileHead(preview)}
     <div class="panel"><h2>Settings</h2>
       <label class="setrow"><input type="checkbox" id="setLdm" ${document.body.classList.contains('ldm') ? 'checked' : ''}><span><b>LDM (low detail mode)</b><br><span class="muted">Turns off the background art, card shine, hover effects and most animations. Use it if the site feels laggy.</span></span></label>
-      <label class="setrow"><input type="checkbox" id="setInst" ${localStorage.getItem('gacha_instant') === '1' ? 'checked' : ''}><span><b>Instant reveal</b><br><span class="muted">Skip the card flip when opening normal packs (event packs always reveal).</span></span></label>
+      <label class="setrow"><input type="checkbox" id="setInst" ${localStorage.getItem('gacha_instant') === '1' ? 'checked' : ''}><span><b>Instant reveal</b><br><span class="muted">Skip the card flip in main packs. Packs with an Epic or better, a holo, a golden or an unverified card still get the full reveal.</span></span></label>
+      <label class="setrow"><input type="checkbox" id="setInstEv" ${localStorage.getItem('gacha_instant_ev') === '1' ? 'checked' : ''}><span><b>Instant reveal for event packs</b><br><span class="muted">Same thing, separately for event packs.</span></span></label>
       <div class="setrow relrow"><span style="flex:1"><b>Release cards</b><br><span class="muted">Give cards back to the game. Goldens and unverified cards go back into packs for someone else to find.</span></span><button class="btn sm" id="setRel">Release…</button></div>
     </div>
     <div class="panel"><h2>Profile picture</h2>
@@ -3767,6 +3771,7 @@ if (localStorage.getItem('gacha_ldm') === '1') document.body.classList.add('ldm'
 document.addEventListener('change', e => {
   if (e.target.id === 'setLdm') { localStorage.setItem('gacha_ldm', e.target.checked ? '1' : '0'); document.body.classList.toggle('ldm', e.target.checked); }
   if (e.target.id === 'setInst') localStorage.setItem('gacha_instant', e.target.checked ? '1' : '0');
+  if (e.target.id === 'setInstEv') localStorage.setItem('gacha_instant_ev', e.target.checked ? '1' : '0');
 });
 document.addEventListener('click', e => { if (e.target.closest('#setRel')) releaseCards(); });
 async function route(reset) {
